@@ -73,6 +73,7 @@ fn option_problem_advisories(resolved: &ResolvedRules, text: &str, file: &str) -
     resolved
         .rules
         .iter()
+        .chain(resolved.experimental.iter())
         .flat_map(|(name, config)| {
             rule_option_problems(name, config)
                 .into_iter()

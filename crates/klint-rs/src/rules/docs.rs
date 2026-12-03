@@ -157,4 +157,14 @@ pub(crate) const RULE_DOCS: &[RuleDoc] = &[
         examples: &["no-floating-promise: error", "no-floating-promise: warn"],
         options_schema: None,
     },
+    RuleDoc {
+        name: "polynomial-complexity",
+        description: "Experimental, opt-in: list it under rules.experimental. Flags a loop nest whose iteration count grows like n^degree in the size of one input: nested loops over the same or a related collection (including index triangles such as `j < i`), and hidden inner loops — `includes`/`indexOf`/`find`/`filter`/`some` on that collection inside a loop, an accumulator copied with spread or `concat` in a loop or `reduce`, and Python `sum(lists, [])`. Nested loops over unrelated inputs (n·m) are not reported unless `unrelated: true`. One finding per nest, at its innermost loop. A heuristic with no type or data-flow proof: it misses recursion and calls into other functions. Works on TypeScript/JavaScript, Python, Rust, C# and Swift; no autofix.",
+        examples: &[
+            "polynomial-complexity: warn",
+            "polynomial-complexity:\n  severity: warn\n  degree: 3",
+            "polynomial-complexity:\n  severity: warn\n  unrelated: true\n  include: [\"src/**\"]",
+        ],
+        options_schema: Some(super::polynomial::polynomial_complexity_schema),
+    },
 ];
