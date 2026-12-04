@@ -1,3 +1,10 @@
+# [1.14.0](https://github.com/konvert7/klint/compare/v1.13.2...v1.14.0) (2026-12-04)
+
+
+### Features
+
+* **rules:** experimental polynomial-complexity rule ([a6c7c15](https://github.com/konvert7/klint/commit/a6c7c15fabf6488ed9a57d3bf07f908414cd4b5b))
+
 ## [1.13.2](https://github.com/konvert7/klint/compare/v1.13.1...v1.13.2) (2026-11-24)
 
 
