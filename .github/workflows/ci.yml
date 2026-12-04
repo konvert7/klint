@@ -58,7 +58,9 @@ jobs:
 
       # 2026-12-04: one gate list with the hooks and pre-commit (.lintstagedrc.mjs), as in PAL, catalyst and letterbox
       - name: Gates
-        run: LINT_STAGE=commit bun run gates
+        env:
+          LINT_STAGE: commit
+        run: bun run gates
 
       - name: Rust debug build
         run: cargo build -p klint-rs
