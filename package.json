@@ -56,16 +56,13 @@
     "lock:check": "bun tools/check-lock.ts",
     "secretlint": "secretlint \"**/*\"",
     "schema": "cargo run --quiet -p klint-rs --example generate_schema -- $npm_package_version",
-    "lint-staged": "lint-staged",
+    "gates": "lint-staged --all --fail-on-changes --continue-on-error",
+    "klint:hook": "cargo run --quiet -p klint-rs -- --json --hook",
+    "klint:github": "cargo run --quiet -p klint-rs -- --reporter github",
+    "rust:fmt": "cargo fmt --check",
+    "rust:check": "cargo check -p klint-rs",
+    "rust:clippy": "cargo clippy -p klint-rs --all-targets -- -D warnings",
     "prepare": "bun .husky/install.mjs"
-  },
-  "lint-staged": {
-    "*.ts": [
-      "bun run check"
-    ],
-    "{package.json,bun.lock,bunfig.toml,.npmrc,Cargo.toml,Cargo.lock}": [
-      "bun run lock:check"
-    ]
   },
   "optionalDependencies": {
     "@konvert7/klint-darwin-arm64": "*",
@@ -93,7 +90,7 @@
     "husky": "9.1.7",
     "jscpd": "4.2.3",
     "knip": "6.14.1",
-    "lint-staged": "15.5.2",
+    "lint-staged": "17.6.2",
     "madge": "8.0.0",
     "secretlint": "13.1.0",
     "semantic-release": "25.0.3",
