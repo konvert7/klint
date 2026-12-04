@@ -58,6 +58,7 @@
     "schema": "cargo run --quiet -p klint-rs --example generate_schema -- $npm_package_version",
     "gates": "lint-staged --all --fail-on-changes --continue-on-error",
     "klint:hook": "cargo run --quiet -p klint-rs -- --json --hook",
+    "klint:github": "cargo run --quiet -p klint-rs -- --reporter github",
     "rust:fmt": "cargo fmt --check",
     "rust:check": "cargo check -p klint-rs",
     "rust:clippy": "cargo clippy -p klint-rs --all-targets -- -D warnings",

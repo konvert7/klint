@@ -56,32 +56,9 @@ jobs:
         continue-on-error: true
         run: bun audit --audit-level=high
 
-      - name: Check (lint + format)
-        run: bun run check
-
-      - name: Type-check
-        run: bun run type-check
-
-      - name: Knip
-        run: bun run knip
-
-      - name: jscpd
-        run: bun run jscpd
-
-      - name: Klint
-        run: bun run klint
-
-      - name: Madge
-        run: bun run madge
-
-      - name: Line endings
-        run: bun run lf
-
-      - name: Lockfiles match manifests
-        run: bun run lock:check
-
-      - name: Secretlint
-        run: bun run secretlint
+      # 2026-12-04: one gate list with the hooks and pre-commit (.lintstagedrc.mjs), as in PAL, catalyst and letterbox
+      - name: Gates
+        run: LINT_STAGE=commit bun run gates
 
       - name: Rust debug build
         run: cargo build -p klint-rs
@@ -96,15 +73,6 @@ jobs:
           bun run type-check
           bun run test
           bun run package
-
-      - name: Rust format
-        run: cargo fmt --check
-
-      - name: Rust check
-        run: cargo check -p klint-rs
-
-      - name: Rust clippy
-        run: cargo clippy -p klint-rs --all-targets -- -D warnings
 
       - name: Rust test
         run: cargo test -p klint-rs
