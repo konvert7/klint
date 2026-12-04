@@ -1102,7 +1102,7 @@ rules:
 - **Opt-in.** A rule runs only when it is listed under `rules.experimental` with `error`, `warn`, or `{severity, include}`. `recommended: true` never enables one.
 - **Wrong group.** An experimental rule listed under `rules.core` or `rules.sonar`, or a core or sonar rule listed under `rules.experimental`, gives one `klint/config` warning and is ignored.
 - **Plain ids.** Ids have no `experimental/` prefix in output, the JSON output, `.klint/stats.json` and `klint stats`. Ids and suppressions stay the same when a rule is promoted to `core`.
-- **Same-file checks.** These rules use no type information. They stay silent unless the file proves the case, and they have no autofix.
+- **Same-file checks.** These rules use no type information and have no autofix. `no-date-equality` and `no-floating-promise` stay silent unless the file proves the case; `polynomial-complexity` is a heuristic.
 
 ### `no-date-equality`
 
@@ -1155,6 +1155,61 @@ f().catch(() => {});
 f().then((x) => x, () => {});
 obj.f();
 ```
+
+### `polynomial-complexity`
+
+Reports a loop nest whose iteration count grows like n^k in the size of one input, where k is `degree` (default 2). Works on TypeScript/JavaScript, Python, Rust, C# and Swift.
+
+```yaml
+rules:
+  experimental:
+    polynomial-complexity: warn
+    # or: {severity: warn, degree: 3, unrelated: true}
+```
+
+- `degree`: the lowest degree to report, an integer of at least 2. Defaults to 2. Any other value gives one `klint/config` warning and uses 2.
+- `unrelated`: `true` also counts loops over unrelated or unknown collections (n·m, `while` loops). Defaults to `false`.
+
+A nest gets one finding, at its innermost loop: ``This loop nest is O(n^2) over `xs` (2 nested passes) — index it with a Set/Map or sort once.``
+
+Reported:
+
+```ts
+for (const a of xs) for (const b of xs) {}               // same array
+for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) {} // triangle
+for (const a of xs) xs.forEach((b) => {});              // iteration method
+for (const a of xs) if (xs.includes(a)) {}              // also indexOf, find, filter, some
+for (const x of xs) if (!out.includes(x)) out.push(x);  // dedup by array
+for (const x of xs) acc = [...acc, x];                   // also acc = acc.concat(x)
+xs.reduce((acc, x) => [...acc, x], []);                  // also {...acc, [k]: v}
+```
+
+```python
+for a in xs:
+    for b in xs: ...
+[(a, b) for a in xs for b in xs]
+sum(lists, [])  # Ruff RUF017
+```
+
+Rust (`for x in &xs`, `xs.iter().any(...)`, `xs.contains(x)`, `acc = [acc, v].concat()`), C# (`foreach`, index `for`, LINQ `Any`/`Where`/`First`/`Select`/`ForEach`, `Contains`, `IndexOf`, `acc = acc.Concat(x).ToList()`) and Swift (`for x in xs`, `forEach`/`map`/`filter`, `contains`, `firstIndex(of:)`, `acc = acc + [x]`) follow the same model.
+
+Not reported:
+
+```ts
+for (const a of xs) for (const b of ys) {}        // n·m over unrelated inputs, unless unrelated: true
+for (const u of users) for (const r of u.roles) {} // walks each user's roles: linear in the total
+for (const x of xs) if (["a", "b"].includes(x)) {} // literal receiver
+for (const x of xs) if (seen.has(x)) {}            // Set/Map lookup
+for (const a of xs) { const f = () => xs.includes(a); } // nested function that is not a callback
+xs.filter(isOk).map(toId);                         // chained passes run one after another
+```
+
+Limits:
+
+- **Heuristic, no data-flow proof.** Two collections are related when they share a root name (`xs`, `this.rows`), when an inner index loop is bounded by an outer counter, or when the scanned array is filled with `push`/`append`/`Add` inside the loop. An alias (`const rows = data.rows`) is not followed, and a name rebound to a small collection is still counted.
+- **No types.** `x in list` in Python is skipped because `in` on a dict or set is O(1). A hidden scan counts only when its receiver is linked to the loop, so a string's `includes` stays silent (unless `unrelated: true`, which counts it as n·m). A window such as `xs.slice(i, i + k)` or `xs[i:j]` is not the whole collection.
+- **Misses** recursion and calls into other functions: each function is checked on its own.
+- **C# and Swift** are tuned on tests only; TypeScript and Rust were also tuned on klint's and PAL's own code, where every finding at the default settings was a real n² (mostly deduplication through an array). `unrelated: true` is much noisier.
 
 ## Agent and CI Integration
 

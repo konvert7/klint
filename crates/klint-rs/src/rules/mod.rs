@@ -5,6 +5,7 @@ mod docs;
 mod experimental;
 mod function_length;
 mod naming;
+mod polynomial;
 mod scope;
 mod sonar;
 mod thresholds;
@@ -30,6 +31,7 @@ pub(crate) enum RuleOptions {
     BlankLines(blank_lines::BlankLineOptions),
     CognitiveComplexity(complexity::ComplexityOptions),
     FunctionLength(function_length::FunctionLengthOptions),
+    Polynomial(polynomial::PolynomialOptions),
 }
 
 pub(crate) struct ScopedOptions {
@@ -89,6 +91,7 @@ fn no_options(_rule: &'static str, config: &RuleConfig) -> ParsedOptions {
 pub(crate) fn rule_option_problems(name: &str, config: &RuleConfig) -> Vec<String> {
     CHECKS
         .iter()
+        .chain(EXPERIMENTAL_CHECKS)
         .find(|spec| spec.name == name)
         .map(|spec| (spec.options)(spec.name, config).problems)
         .unwrap_or_default()
@@ -237,6 +240,13 @@ const EXPERIMENTAL_CHECKS: &[RuleSpec] = &[
             wants.identifiers = true;
         },
     ),
+    RuleSpec {
+        name: "polynomial-complexity",
+        check: polynomial::run_polynomial_complexity,
+        wants: |wants| wants.tree = true,
+        scope: FileScope::AnySource,
+        options: polynomial::polynomial_complexity_options,
+    },
 ];
 
 /// A configured rule bound to the files it applies to. `applies` is indexed by

@@ -149,6 +149,14 @@ impl RuleConfig {
         }
     }
 
+    pub(crate) fn option(&self, key: &str) -> Option<&serde_json::Value> {
+        match self {
+            RuleConfig::Severity(_) => None,
+            RuleConfig::List(_) => None,
+            RuleConfig::Options { other, .. } => other.get(key),
+        }
+    }
+
     pub(crate) fn severity(&self) -> &str {
         match self {
             RuleConfig::Severity(value) => value,

@@ -1104,6 +1104,52 @@ properties:
               examples:
               - 'no-floating-promise: error'
               - 'no-floating-promise: warn'
+            polynomial-complexity:
+              anyOf:
+              - description: Rule severity. "error" exits with code 2; "warn" reports but exits 0; "off" silences.
+                enum:
+                - error
+                - warn
+                - off
+                type: string
+              - additionalProperties: false
+                description: Rule options object. Omit severity to default to "error". Add include to scope the rule to specific files.
+                properties:
+                  degree:
+                    default: 2
+                    description: 'Lowest polynomial degree to report: 2 reports n^2 and above, 3 only n^3 and above. An integer of at least 2. Defaults to 2.'
+                    format: uint32
+                    minimum: 2
+                    type: integer
+                  include:
+                    description: 'Glob patterns scoping this rule to a subset of files. Prefix with ! to exclude. Example: ["src/hooks/**", "!src/hooks/scripts/**"]'
+                    items:
+                      type: string
+                    type: array
+                  severity:
+                    description: Rule severity. "error" exits with code 2; "warn" reports but exits 0; "off" silences.
+                    enum:
+                    - error
+                    - warn
+                    - off
+                    - null
+                    type: string
+                  unrelated:
+                    description: 'Also count loops over unrelated or unknown collections (n·m, while loops) toward the degree. Defaults to false: only loops over the same or a related collection count.'
+                    type: boolean
+                type: object
+              description: 'Experimental, opt-in: list it under rules.experimental. Flags a loop nest whose iteration count grows like n^degree in the size of one input: nested loops over the same or a related collection (including index triangles such as `j < i`), and hidden inner loops — `includes`/`indexOf`/`find`/`filter`/`some` on that collection inside a loop, an accumulator copied with spread or `concat` in a loop or `reduce`, and Python `sum(lists, [])`. Nested loops over unrelated inputs (n·m) are not reported unless `unrelated: true`. One finding per nest, at its innermost loop. A heuristic with no type or data-flow proof: it misses recursion and calls into other functions. Works on TypeScript/JavaScript, Python, Rust, C# and Swift; no autofix.'
+              examples:
+              - 'polynomial-complexity: warn'
+              - |-
+                polynomial-complexity:
+                  severity: warn
+                  degree: 3
+              - |-
+                polynomial-complexity:
+                  severity: warn
+                  unrelated: true
+                  include: ["src/**"]
           type: object
         recommended:
           default: false

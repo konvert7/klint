@@ -43,6 +43,7 @@ pub(crate) struct Wants {
     pub expression_statements: bool,
     pub identifiers: bool,
     pub declarations: bool,
+    pub tree: bool,
 }
 
 impl Wants {
@@ -85,6 +86,7 @@ pub(crate) struct NodeIndex<'a> {
     pub expression_statements: Vec<Node<'a>>,
     pub identifiers: Vec<Node<'a>>,
     pub declarations: Vec<Node<'a>>,
+    pub root: Option<Node<'a>>,
     pub has_syntax_error: bool,
     tally: LineTally,
     pending_bodies: Vec<(usize, Node<'a>)>,
@@ -99,6 +101,7 @@ impl<'a> NodeIndex<'a> {
     ) -> Self {
         let mut index = Self {
             has_syntax_error: root.has_error(),
+            root: wants.tree.then_some(root),
             ..Self::default()
         };
 
@@ -313,6 +316,27 @@ mod tests {
             in_function: true,
             ..Descent::default()
         }
+    }
+
+    #[test]
+    fn the_root_is_kept_only_when_the_tree_is_wanted() {
+        let source = "for (const a of xs) {}";
+        let tree = parse_source(Path::new("a.ts"), source).expect("typescript parses");
+        let build = |wants| {
+            NodeIndex::build(
+                tree.root_node(),
+                source.as_bytes(),
+                wants,
+                SourceLanguage::JavaScriptLike,
+            )
+        };
+        let tree_wanted = Wants {
+            tree: true,
+            ..Wants::default()
+        };
+
+        assert!(build(Wants::default()).root.is_none());
+        assert_eq!(build(tree_wanted).root, Some(tree.root_node()));
     }
 
     #[test]

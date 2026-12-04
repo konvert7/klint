@@ -4418,5 +4418,40 @@
         "warnings": 0
       }
     }
+  },
+  {
+    "name": "polynomial-complexity docs: a dedup scan inside a loop is reported, walking each element's own list is not",
+    "docs": true,
+    "config": {
+      "include": [
+        "."
+      ],
+      "rules": {
+        "experimental": {
+          "polynomial-complexity": "warn"
+        }
+      }
+    },
+    "files": {
+      "src/orders.ts": "export function repeatedOrders(orders: Order[]) {\n  const seen: string[] = [];\n  const repeated: Order[] = [];\n\n  for (const order of orders) {\n    if (seen.includes(order.id)) repeated.push(order);\n    seen.push(order.id);\n  }\n\n  return repeated;\n}\n\nexport function unitCount(orders: Order[]) {\n  let count = 0;\n\n  for (const order of orders) {\n    for (const line of order.lines) count += line.quantity;\n  }\n\n  return count;\n}\n"
+    },
+    "expected": {
+      "violations": [
+        {
+          "file": "src/orders.ts",
+          "line": 6,
+          "rule": "polynomial-complexity",
+          "message": "This loop nest is O(n^2) over `orders` (2 nested passes) — index it with a Set/Map or sort once.",
+          "severity": "warn",
+          "fix": null,
+          "column": 9,
+          "endColumn": 32
+        }
+      ],
+      "summary": {
+        "errors": 0,
+        "warnings": 1
+      }
+    }
   }
 ]

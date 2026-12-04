@@ -4,6 +4,7 @@ mod complexity;
 mod config;
 mod function_length;
 mod naming;
+mod polynomial;
 mod rules;
 
 pub(crate) use blank_lines::{
@@ -22,6 +23,7 @@ pub(crate) use function_length::{
     starts_uncounted_region,
 };
 pub(crate) use naming::{NamingFinding, declares_checked_name, naming_finding};
+pub(crate) use polynomial::{PolynomialFinding, PolynomialSettings, polynomial_findings};
 
 pub use architecture::{
     CommentRecord, ImportRecord, JsxElementRecord, scan_imports, scan_jsx_elements,
