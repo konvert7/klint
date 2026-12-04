@@ -65,6 +65,15 @@ impl PolynomialGrammar for Swift {
         let (receiver, method) = member_call(node, source)?;
         matches!(method, "append" | "insert").then(|| compact(receiver, source))
     }
+
+    fn drained_collection(&self, node: Node<'_>, source: &[u8]) -> Option<String> {
+        let (receiver, method) = member_call(node, source)?;
+        matches!(
+            method,
+            "popLast" | "popFirst" | "removeLast" | "removeFirst" | "removeAll"
+        )
+        .then(|| compact(receiver, source))
+    }
 }
 
 fn for_loop<'a>(node: Node<'a>, source: &[u8]) -> LoopShape<'a> {

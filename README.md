@@ -1206,7 +1206,7 @@ xs.filter(isOk).map(toId);                         // chained passes run one aft
 
 Limits:
 
-- **Heuristic, no data-flow proof.** Two collections are related when they share a root name (`xs`, `this.rows`), when an inner index loop is bounded by an outer counter, or when the scanned array is filled with `push`/`append`/`Add` inside the loop. An alias (`const rows = data.rows`) is not followed, and a name rebound to a small collection is still counted.
+- **Heuristic, no data-flow proof.** Two collections are related when they share a root name (`xs`, `this.rows`), when an inner index loop is bounded by an outer counter, or when the scanned array is filled with `push`/`append`/`Add` inside the loop. A collection the same loop also takes items out of (`pop`, `shift`, `popleft`, `clear`, `RemoveAt`, `removeLast` and the like) is treated as a stack or queue the loop keeps small, so a scan of it is not tied to the loop. An alias (`const rows = data.rows`) is not followed, and a name rebound to a small collection is still counted.
 - **No types.** `x in list` in Python is skipped because `in` on a dict or set is O(1). A hidden scan counts only when its receiver is linked to the loop, so a string's `includes` stays silent (unless `unrelated: true`, which counts it as n·m). A window such as `xs.slice(i, i + k)` or `xs[i:j]` is not the whole collection.
 - **Misses** recursion and calls into other functions: each function is checked on its own.
 - **C# and Swift** are tuned on tests only; TypeScript and Rust were also tuned on klint's and PAL's own code, where every finding at the default settings was a real n² (mostly deduplication through an array). `unrelated: true` is much noisier.

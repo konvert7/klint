@@ -144,3 +144,18 @@ fn a_closure_argument_in_parentheses_is_the_loop_body() {
     let body = "xs.forEach({ x in\n  for y in xs {\n    for z in xs {}\n  }\n})\n";
     assert_eq!(swift(body), [(4, 3)]);
 }
+
+#[test]
+fn a_stack_the_loop_also_pops_is_not_filled_by_it() {
+    for drain in [
+        "stack.popLast()",
+        "stack.removeLast()",
+        "stack.removeFirst()",
+        "stack.removeAll()",
+    ] {
+        let body = format!(
+            "for x in xs {{\n  {drain}\n  stack.append(x)\n  if stack.contains(x) {{}}\n}}\n"
+        );
+        assert_eq!(swift(&body), [], "{drain}");
+    }
+}

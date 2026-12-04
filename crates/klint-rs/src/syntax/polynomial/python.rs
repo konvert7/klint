@@ -57,6 +57,11 @@ impl PolynomialGrammar for Python {
         (method == "append").then(|| compact(receiver, source))
     }
 
+    fn drained_collection(&self, node: Node<'_>, source: &[u8]) -> Option<String> {
+        let (receiver, method) = method_call(node, source)?;
+        matches!(method, "pop" | "popleft" | "clear").then(|| compact(receiver, source))
+    }
+
     fn entry_children<'a>(&self, node: Node<'a>) -> Option<Vec<Node<'a>>> {
         if !COMPREHENSIONS.contains(&node.kind()) {
             return None;

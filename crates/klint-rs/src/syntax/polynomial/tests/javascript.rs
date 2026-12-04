@@ -374,3 +374,13 @@ fn an_array_literal_without_spread_is_constant_in_unrelated_mode() {
     let source = "for (const a of xs) {\n  for (const c of [a]) {}\n}\n";
     assert_eq!(degrees_with(TS, source, UNRELATED), []);
 }
+
+#[test]
+fn a_stack_the_loop_also_pops_is_not_filled_by_it() {
+    for drain in ["stack.pop()", "stack.shift()", "stack.splice(0, 1)"] {
+        let source = format!(
+            "for (const x of xs) {{\n  {drain};\n  stack.push(x);\n  if (stack.includes(x)) {{}}\n}}\n"
+        );
+        assert_eq!(ts(&source), [], "{drain}");
+    }
+}

@@ -147,3 +147,25 @@ fn a_comprehension_with_three_clauses_is_one_finding() {
         [(1, 3)]
     );
 }
+
+#[test]
+fn a_stack_the_loop_also_pops_is_not_filled_by_it() {
+    let source = "stack = []\nfor entry in entries:\n    level = entry[\"level\"]\n    while stack and stack[-1][0] >= level:\n        stack.pop()\n    stack.append((level, entry[\"title\"]))\n    entry[\"path\"] = [t for _, t in stack]\n";
+    assert_eq!(py(source), []);
+}
+
+#[test]
+fn a_queue_the_loop_drains_or_clears_is_not_filled_by_it() {
+    for drain in ["queue.popleft()", "queue.clear()"] {
+        let source = format!(
+            "for x in xs:\n    queue.append(x)\n    for q in queue:\n        pass\n    {drain}\n"
+        );
+        assert_eq!(py(&source), [], "{drain}");
+    }
+}
+
+#[test]
+fn a_pop_outside_the_filling_loop_keeps_the_scan_tied_to_it() {
+    let source = "out.pop()\nfor x in xs:\n    for y in out:\n        pass\n    out.append(x)\n";
+    assert_eq!(py(source), [(3, 2)]);
+}

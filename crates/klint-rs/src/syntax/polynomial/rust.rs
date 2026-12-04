@@ -69,6 +69,15 @@ impl PolynomialGrammar for Rust {
         let (receiver, method) = method_parts(node, source)?;
         matches!(method, "push" | "push_back").then(|| compact(receiver, source))
     }
+
+    fn drained_collection(&self, node: Node<'_>, source: &[u8]) -> Option<String> {
+        let (receiver, method) = method_parts(node, source)?;
+        matches!(
+            method,
+            "pop" | "pop_front" | "pop_back" | "clear" | "truncate" | "drain"
+        )
+        .then(|| compact(receiver, source))
+    }
 }
 
 fn for_loop<'a>(node: Node<'a>, source: &[u8]) -> LoopShape<'a> {
