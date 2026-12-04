@@ -1,11 +1,11 @@
 const commit = process.env.LINT_STAGE === "commit";
 
-// 2026-12-04: one gate list for agent Stop hooks and pre-commit, as in PAL; hooks rerun jscpd verbosely on failure
+// 2026-12-04: one gate list for agent Stop hooks and pre-commit, as in PAL
 const gates = [
   "check",
   "type-check",
   "knip",
-  commit ? "jscpd" : "jscpd:hook",
+  "jscpd",
   commit ? "klint" : "klint:hook",
   "madge",
   "lf",

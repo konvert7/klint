@@ -57,7 +57,6 @@
     "secretlint": "secretlint \"**/*\"",
     "schema": "cargo run --quiet -p klint-rs --example generate_schema -- $npm_package_version",
     "gates": "lint-staged --all --fail-on-changes --continue-on-error",
-    "jscpd:hook": "sh -c 'bun run jscpd --silent || { bun run jscpd; printf \"\\nRefactor the duplicated code. DO NOT raise the threshold in jscpd.json to silence this.\\n\" >&2; exit 1; }'",
     "klint:hook": "cargo run --quiet -p klint-rs -- --json --hook",
     "rust:fmt": "cargo fmt --check",
     "rust:check": "cargo check -p klint-rs",
