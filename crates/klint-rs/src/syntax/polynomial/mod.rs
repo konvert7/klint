@@ -42,7 +42,8 @@ pub(crate) fn polynomial_findings(
         grammar,
         source,
         settings,
-        pushes: collect_pushes(root, source, grammar),
+        pushes: collect_calls(root, |node| grammar.pushed_collection(node, source)),
+        drains: collect_calls(root, |node| grammar.drained_collection(node, source)),
         next_anonymous: 0,
         findings: Vec::new(),
     };
@@ -61,25 +62,25 @@ fn grammar_for(language: SourceLanguage) -> &'static dyn PolynomialGrammar {
     }
 }
 
-/// Every `Y.push(...)`-style call as (key of Y, byte offset), so a scan of Y
-/// inside the loop that fills it counts as related to that loop.
-fn collect_pushes(
+/// Every call `keyed` names a collection for, as (key, byte offset). Pushes
+/// tie a scan of Y to the loop that fills it; drains (`Y.pop()`) mark Y as a
+/// stack or queue the loop keeps small, which undoes that tie.
+fn collect_calls(
     root: Node<'_>,
-    source: &[u8],
-    grammar: &dyn PolynomialGrammar,
+    keyed: impl Fn(Node<'_>) -> Option<String>,
 ) -> Vec<(String, usize)> {
-    let mut pushes = Vec::new();
+    let mut calls = Vec::new();
     let mut pending = vec![root];
 
     while let Some(node) = pending.pop() {
-        if let Some(key) = grammar.pushed_collection(node, source) {
-            pushes.push((key, node.start_byte()));
+        if let Some(key) = keyed(node) {
+            calls.push((key, node.start_byte()));
         }
 
         pending.extend(named_children(node));
     }
 
-    pushes
+    calls
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -109,6 +110,7 @@ struct Walk<'s> {
     source: &'s [u8],
     settings: PolynomialSettings,
     pushes: Vec<(String, usize)>,
+    drains: Vec<(String, usize)>,
     next_anonymous: usize,
     findings: Vec<PolynomialFinding>,
 }
@@ -203,12 +205,16 @@ impl Walk<'_> {
             .iter()
             .rev()
             .find(|f| f.counters.iter().any(|c| c == key));
+        let called_in = |calls: &[(String, usize)], frame: &Frame| {
+            calls
+                .iter()
+                .any(|(called, at)| called == key && frame.range.contains(at))
+        };
         let filled_by = || {
-            stack.iter().rev().find(|frame| {
-                self.pushes
-                    .iter()
-                    .any(|(pushed, at)| pushed == key && frame.range.contains(at))
-            })
+            stack
+                .iter()
+                .rev()
+                .find(|frame| called_in(&self.pushes, frame) && !called_in(&self.drains, frame))
         };
 
         match by_counter {

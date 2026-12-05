@@ -84,6 +84,9 @@ pub(super) trait PolynomialGrammar: Sync {
 
     fn pushed_collection(&self, node: Node<'_>, source: &[u8]) -> Option<String>;
 
+    /// The collection a `Y.pop()`-style call takes items out of.
+    fn drained_collection(&self, node: Node<'_>, source: &[u8]) -> Option<String>;
+
     fn entry_children<'a>(&self, _node: Node<'a>) -> Option<Vec<Node<'a>>> {
         None
     }

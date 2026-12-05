@@ -76,6 +76,15 @@ impl PolynomialGrammar for CSharp {
         let (receiver, method) = member_call(node, source)?;
         matches!(method, "Add" | "Insert").then(|| compact(receiver, source))
     }
+
+    fn drained_collection(&self, node: Node<'_>, source: &[u8]) -> Option<String> {
+        let (receiver, method) = member_call(node, source)?;
+        matches!(
+            method,
+            "Pop" | "Dequeue" | "RemoveAt" | "RemoveRange" | "Clear"
+        )
+        .then(|| compact(receiver, source))
+    }
 }
 
 fn foreach_loop<'a>(node: Node<'a>, source: &[u8]) -> LoopShape<'a> {

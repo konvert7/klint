@@ -142,3 +142,13 @@ fn concatenating_onto_another_list_is_not_an_accumulator_copy() {
     let body = "foreach (var x in xs) {\n  acc = other.Concat(x).ToList();\n}\n";
     assert_eq!(cs(body), []);
 }
+
+#[test]
+fn a_stack_the_loop_also_pops_is_not_filled_by_it() {
+    for drain in ["stack.RemoveAt(0)", "stack.Clear()"] {
+        let body = format!(
+            "foreach (var x in xs) {{\n  {drain};\n  stack.Add(x);\n  stack.Contains(x);\n}}\n"
+        );
+        assert_eq!(cs(&body), [], "{drain}");
+    }
+}

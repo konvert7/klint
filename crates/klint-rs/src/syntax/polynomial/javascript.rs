@@ -87,6 +87,11 @@ impl PolynomialGrammar for JavaScript {
         let (receiver, method) = member_call(node, source)?;
         matches!(method, "push" | "unshift").then(|| compact(receiver, source))
     }
+
+    fn drained_collection(&self, node: Node<'_>, source: &[u8]) -> Option<String> {
+        let (receiver, method) = member_call(node, source)?;
+        matches!(method, "pop" | "shift" | "splice").then(|| compact(receiver, source))
+    }
 }
 
 fn for_of_loop<'a>(node: Node<'a>, source: &[u8]) -> LoopShape<'a> {

@@ -137,3 +137,18 @@ fn only_concat_with_the_accumulator_is_a_copy() {
         assert_eq!(rs(&body), [], "{value}");
     }
 }
+
+#[test]
+fn a_stack_the_loop_also_pops_is_not_filled_by_it() {
+    for drain in [
+        "stack.pop()",
+        "stack.pop_front()",
+        "stack.clear()",
+        "stack.truncate(1)",
+    ] {
+        let body = format!(
+            "    for x in &xs {{\n        {drain};\n        stack.push(*x);\n        if stack.contains(x) {{}}\n    }}\n"
+        );
+        assert_eq!(rs(&body), [], "{drain}");
+    }
+}
