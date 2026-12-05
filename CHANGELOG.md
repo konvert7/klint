@@ -1,3 +1,10 @@
+## [1.14.1](https://github.com/konvert7/klint/compare/v1.14.0...v1.14.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **rules:** don't tie a popped stack to the loop that fills it ([e8cd9e6](https://github.com/konvert7/klint/commit/e8cd9e64b8fc2c3e0c80ebcd3d456283c692bef7)), closes [#58](https://github.com/konvert7/klint/issues/58)
+
 # [1.14.0](https://github.com/konvert7/klint/compare/v1.13.2...v1.14.0) (2026-12-04)
 
 
