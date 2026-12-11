@@ -138,3 +138,70 @@ fn a_comment_inside_a_string_is_not_a_cpp_comment() {
 
     assert_eq!(reported, Vec::new());
 }
+
+const UI_DENIES_DATA: &str = "rules: {}\narch:\n  layers:\n    ui: [\"src/ui/**\"]\n    data: [\"src/data/**\"]\n  imports:\n    - from: ui\n      deny: data\n      message: \"UI must not include data headers\"\n";
+
+#[test]
+fn a_relative_quoted_include_across_layers_is_reported() {
+    let view = "#include \"../data/store.h\"\n#ifdef DEBUG\n#include \"../data/debug.h\"\n#endif\nint view();\n";
+    let files = [
+        ("src/ui/view.cpp", view),
+        ("src/data/store.h", "int store();\n"),
+        ("src/data/debug.h", "int debug();\n"),
+    ];
+
+    let reported = findings("cpp-include-deny", UI_DENIES_DATA, &files);
+
+    assert_eq!(
+        reported,
+        vec![
+            found("src/ui/view.cpp", 1, "arch/imports"),
+            found("src/ui/view.cpp", 3, "arch/imports"),
+        ]
+    );
+}
+
+#[test]
+fn a_quoted_include_missing_where_it_points_stays_unresolved() {
+    let view = "#include \"../data/generated.h\"\nint view();\n";
+    let files = [
+        ("src/ui/view.cpp", view),
+        ("build/data/generated.h", "int generated();\n"),
+    ];
+
+    let reported = findings("cpp-include-unresolved", UI_DENIES_DATA, &files);
+
+    assert_eq!(reported, Vec::new());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_system_include_never_resolves_next_to_the_file() {
+    let view = "#include <store.h>\nint view();\n";
+    let files = [
+        ("src/data/view.cpp", view),
+        ("src/data/store.h", "int store();\n"),
+        ("src/data/<store.h>", "int odd();\n"),
+    ];
+    let config = "rules: {}\narch:\n  layers:\n    data: [\"src/data/**\"]\n  imports:\n    - from: data\n      deny: data\n      message: \"no\"\n";
+
+    let reported = findings("cpp-include-system", config, &files);
+
+    assert_eq!(reported, Vec::new());
+}
+
+#[test]
+fn deny_packages_matches_the_include_path_in_either_form() {
+    let source = "#include <boost/asio.hpp>\n#include \"boost/json.hpp\"\n#include <boostrap.h>\n#include <vector>\n#define HEADER <boost/x.hpp>\n#include HEADER\n";
+    let config = "rules: {}\narch:\n  imports:\n    - from: [\"src/**\"]\n      deny-packages: [boost]\n      message: \"No Boost\"\n";
+
+    let reported = findings("cpp-deny-packages", config, &[("src/a.cpp", source)]);
+
+    assert_eq!(
+        reported,
+        vec![
+            found("src/a.cpp", 1, "arch/imports"),
+            found("src/a.cpp", 2, "arch/imports"),
+        ]
+    );
+}
