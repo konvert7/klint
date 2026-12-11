@@ -222,6 +222,10 @@ arch:
 `klint.yaml`); `forbidden` globs must match nothing (a folder is reported once, not its contents).
 Git-ignored paths and `!` excludes in `include` do not count.
 
+A `klint/contradiction` warning means a rule's glob points at a folder the settings hide
+(git-ignored, `!`-excluded, or outside `include`), so the rule can never fire. Fix the scope or
+the setting; don't silence it.
+
 ### Config keys — JSON, YAML, TOML values
 
 For `.json`/`.jsonc`/`.yaml`/`.yml`/`.toml` files, check a key instead of a line. `key` is a dotted

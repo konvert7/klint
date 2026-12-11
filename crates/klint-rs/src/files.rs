@@ -152,14 +152,7 @@ impl Walk<'_> {
     fn builder(&self, base: &Path) -> WalkBuilder {
         let root = normalize_path(self.root);
         let start = if base.starts_with(&root) { &root } else { base };
-        let mut builder = WalkBuilder::new(walkable(start));
-        builder
-            .standard_filters(false)
-            .follow_links(true)
-            .parents(self.respect_gitignore)
-            .git_ignore(self.respect_gitignore)
-            .git_exclude(self.respect_gitignore)
-            .require_git(true);
+        let mut builder = ignore_aware_walk(start, self.respect_gitignore);
         let base = base.to_path_buf();
         let excludes: Vec<String> = self.excludes.iter().map(|e| (*e).to_string()).collect();
         builder.filter_entry(move |entry| {
@@ -190,6 +183,62 @@ impl Walk<'_> {
 
         match_pattern(&rel, self.include_pattern) && !is_excluded(&rel, self.excludes)
     }
+}
+
+fn ignore_aware_walk(start: &Path, respect_gitignore: bool) -> WalkBuilder {
+    let mut builder = WalkBuilder::new(walkable(start));
+    builder
+        .standard_filters(false)
+        .follow_links(true)
+        .parents(respect_gitignore)
+        .git_ignore(respect_gitignore)
+        .git_exclude(respect_gitignore)
+        .require_git(true);
+    builder
+}
+
+/// Whether git ignores this existing path or one of its folders. Lists one
+/// folder level per segment instead of walking the tree.
+pub(crate) fn is_git_ignored(root: &Path, rel: &str) -> bool {
+    let root = normalize_path(root);
+    let target = normalize_path(&root.join(rel));
+
+    target.exists()
+        && target
+            .ancestors()
+            .take_while(|path| path.starts_with(&root) && *path != root)
+            .any(|path| !is_listed(path))
+}
+
+fn is_listed(path: &Path) -> bool {
+    let Some(parent) = path.parent() else {
+        return true;
+    };
+
+    ignore_aware_walk(parent, true)
+        .max_depth(Some(1))
+        .build()
+        .flatten()
+        .any(|entry| normalize_path(entry.path()) == path)
+}
+
+/// The `!` pattern in `include` that excludes this path or one of its folders.
+pub(crate) fn excluded_by<'i>(include: &'i [String], rel: &str) -> Option<&'i str> {
+    let excludes: Vec<&str> = include
+        .iter()
+        .filter_map(|pattern| pattern.strip_prefix('!'))
+        .collect();
+
+    Path::new(rel)
+        .ancestors()
+        .filter(|path| !path.as_os_str().is_empty())
+        .find_map(|path| {
+            let path = path.to_string_lossy();
+            excludes
+                .iter()
+                .find(|pattern| match_pattern(&path, pattern))
+                .copied()
+        })
 }
 
 fn walkable(path: &Path) -> &Path {
