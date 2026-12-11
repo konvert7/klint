@@ -201,13 +201,12 @@ fn ignore_aware_walk(start: &Path, respect_gitignore: bool) -> WalkBuilder {
 /// folder level per segment instead of walking the tree.
 pub(crate) fn is_git_ignored(root: &Path, rel: &str) -> bool {
     let root = normalize_path(root);
-    let target = normalize_path(&root.join(rel));
 
-    target.exists()
-        && target
+    root.join(rel).exists()
+        && Path::new(rel)
             .ancestors()
-            .take_while(|path| path.starts_with(&root) && *path != root)
-            .any(|path| !is_listed(path))
+            .filter(|path| !path.as_os_str().is_empty())
+            .any(|path| !is_listed(&normalize_path(&root.join(path))))
 }
 
 fn is_listed(path: &Path) -> bool {

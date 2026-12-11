@@ -143,3 +143,15 @@ fn with_gitignore_off_an_ignored_scope_is_fine() {
 
     assert!(warnings("contra-off", &settings, &forbidden_in("generated/**")).is_empty());
 }
+
+#[test]
+fn a_missing_folder_outside_include_is_not_a_contradiction() {
+    assert!(
+        warnings(
+            "contra-missing-outside",
+            "include: [\"src\"]",
+            &forbidden_in("nowhere/**")
+        )
+        .is_empty()
+    );
+}
