@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { npmPublish } from "./npm-publish.js";
 
 const NATIVE_PACKAGES = [
   {
@@ -82,14 +83,13 @@ export async function publish(pluginConfig = {}, context) {
   }
 
   for (const nativePackage of NATIVE_PACKAGES) {
-    const result = spawn("npm", ["publish", "--access", "public"], {
+    const result = await npmPublish({
       cwd: packageDir(cwd, nativePackage),
-      encoding: "utf-8",
-      stdio: ["ignore", "pipe", "pipe"],
+      label: nativePackage.name,
+      spawn,
+      sleep: pluginConfig.sleep,
+      logger: context.logger,
     });
-
-    if (result.stdout) process.stdout.write(result.stdout);
-    if (result.stderr) process.stderr.write(result.stderr);
 
     if (result.status !== 0) {
       if (shouldSkipMissingPackagePublish(result)) {

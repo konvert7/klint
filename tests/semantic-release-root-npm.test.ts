@@ -247,7 +247,7 @@ describe("semantic-release root npm plugin, edge cases", () => {
       [
         "npm",
         ["publish", "--access", "public"],
-        { cwd, encoding: "utf-8", stdio: "inherit" },
+        { cwd, encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] },
       ],
     ]);
   });

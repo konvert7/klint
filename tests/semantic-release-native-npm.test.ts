@@ -139,14 +139,18 @@ describe("semantic-release native npm plugin", () => {
     }
   });
 
-  test("publish still fails on non-404 npm errors", async () => {
+  test("publish still fails on non-404 npm errors, after its retries", async () => {
     const cwd = fixture();
+    let attempts = 0;
 
     try {
       await expect(
         publish(
           {
+            sleep: async () => {},
             spawnSync() {
+              attempts += 1;
+
               return {
                 status: 1,
                 stdout: "",
@@ -161,6 +165,7 @@ describe("semantic-release native npm plugin", () => {
           }
         )
       ).rejects.toThrow("@konvert7/klint-darwin-arm64 npm publish failed");
+      expect(attempts).toBe(3);
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
@@ -186,6 +191,7 @@ function recordingSpawn(result: SpawnResult) {
 
   return {
     calls,
+    sleep: async () => {},
     spawnSync(...args: unknown[]) {
       calls.push(args);
 
