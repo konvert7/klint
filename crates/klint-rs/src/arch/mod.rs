@@ -2,11 +2,12 @@ mod comments;
 mod imports;
 mod keys;
 mod layers;
+mod max_lines;
+mod paths;
 mod patterns;
 mod resolve;
 mod schema_shapes;
 
-use crate::files::relative_path;
 use crate::output::Violation;
 use crate::syntax::{CommentRecord, config_entries};
 use schema_shapes::{
@@ -21,7 +22,9 @@ use tree_sitter::Node;
 use comments::{CommentLines, CommentPass, plan_block_passes, plan_density_passes};
 use imports::{ImportPass, plan_import_passes};
 use keys::{KeyPass, plan_key_passes};
-use layers::{file_naming_globs, resolve_text_mask};
+use layers::file_naming_globs;
+use max_lines::{MaxLinesPass, plan_max_lines_passes};
+use paths::ArchPathRule;
 use patterns::{
     PatternPass, plan_forbidden_passes, plan_required_text_passes, plan_singleton_passes,
 };
@@ -67,6 +70,10 @@ pub(crate) struct ArchConfig {
         description = "Per-block comment-height caps. Limit how many comment lines may stack together; doc-comments are exempt by default."
     )]
     max_comment_block: Option<Vec<ArchMaxCommentBlockRule>>,
+    #[schemars(
+        description = "Path rules: files and folders that must exist, or must not. They look at the file tree, not at file contents."
+    )]
+    paths: Option<Vec<ArchPathRule>>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -280,13 +287,6 @@ impl StringOrVec {
     }
 }
 
-struct MaxLinesPass {
-    limit: usize,
-    scope: Vec<bool>,
-    message: Option<String>,
-    severity: String,
-}
-
 /// Every arch rule resolved into a per-file pass, with project-wide indexes
 /// and layer scopes built once instead of once per rule. Pass order here is
 /// the order violations are emitted in.
@@ -452,44 +452,4 @@ pub(crate) struct ArchFileScan<'a> {
     pub tree_root: Option<Node<'a>>,
     pub source: &'a [u8],
     pub content: &'a str,
-}
-
-fn plan_max_lines_passes(arch: &ArchConfig, files: &[PathBuf], root: &Path) -> Vec<MaxLinesPass> {
-    let Some(rules) = &arch.max_lines else {
-        return Vec::new();
-    };
-    rules
-        .iter()
-        .map(|rule| MaxLinesPass {
-            limit: rule.limit,
-            scope: resolve_text_mask(&rule.in_scope, arch.layers.as_ref(), root, files),
-            message: rule.message.clone(),
-            severity: rule.severity.as_deref().unwrap_or("error").to_string(),
-        })
-        .collect()
-}
-
-impl MaxLinesPass {
-    fn scan(&self, file_index: usize, file: &Path, root: &Path, content: &str) -> Vec<Violation> {
-        if !self.scope.get(file_index).copied().unwrap_or(false) {
-            return Vec::new();
-        }
-
-        if content.lines().count() <= self.limit {
-            return Vec::new();
-        }
-
-        vec![Violation {
-            file: relative_path(root, file),
-            line: self.limit + 1,
-            rule: "arch/max-lines".to_string(),
-            message: self
-                .message
-                .clone()
-                .unwrap_or_else(|| format!("File exceeds the maximum of {} lines", self.limit)),
-            severity: self.severity.clone(),
-            fix: None,
-            span: None,
-        }]
-    }
 }

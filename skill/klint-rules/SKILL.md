@@ -209,6 +209,19 @@ path. `**` and `src/**` still mean source files only. `include` and `.gitignore`
 the file's folder to `include`. These files are plain text: no `jsx-element`, imports or comment
 budgets.
 
+### Paths — files and folders that must or must not exist
+
+```yaml
+arch:
+  paths:
+    - {required: "src/lib/auth.ts", message: "Auth lives in one place"}
+    - {forbidden: ["src/legacy/**", "**/*.orig"], message: "Delete it"}
+```
+
+`required` globs must each match an existing file or folder (reported at the rule's line in
+`klint.yaml`); `forbidden` globs must match nothing (a folder is reported once, not its contents).
+Git-ignored paths and `!` excludes in `include` do not count.
+
 ### Config keys — JSON, YAML, TOML values
 
 For `.json`/`.jsonc`/`.yaml`/`.yml`/`.toml` files, check a key instead of a line. `key` is a dotted
