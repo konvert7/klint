@@ -228,6 +228,10 @@ wildcard reports a missing key on line 1 and a wrong value at its key; with a wi
 "every match must fit", so `key: ["*Dependencies.*", "overrides.**"]` with an exact-semver regex pins
 every dependency. A file that does not parse is skipped.
 
+Markdown (`.md`) files expose their YAML frontmatter as keys, so `{key: name, in: "skills/**/SKILL.md"}`
+requires a frontmatter `name`. `required` with only `pattern` and no `key` requires text: each file in
+scope needs a matching line (`{pattern: "re:^## Testing$", in: "**/AGENTS.md"}`), else line 1.
+
 ### Comment budget — cap explanatory prose
 
 Two ceilings on how much of a file may be comments. Use them to push intent into names and small

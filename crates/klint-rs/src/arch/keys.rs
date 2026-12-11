@@ -81,15 +81,15 @@ pub(super) fn plan_key_passes(arch: &ArchConfig, files: &[PathBuf], root: &Path)
         };
         Some(("arch/forbidden", Check::Forbidden, rule_key))
     });
-    let required = arch.required.iter().flatten().map(|rule| {
+    let required = arch.required.iter().flatten().filter_map(|rule| {
         let rule_key = KeyRule {
-            key: &rule.key,
+            key: rule.key.as_ref()?,
             pattern: rule.pattern.as_deref(),
             in_scope: &rule.in_scope,
             message: &rule.message,
             severity: rule.severity.as_deref(),
         };
-        ("arch/required", Check::Required, rule_key)
+        Some(("arch/required", Check::Required, rule_key))
     });
 
     forbidden
