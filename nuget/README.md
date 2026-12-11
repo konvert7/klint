@@ -30,7 +30,7 @@ no exclude pattern when `.gitignore` lists them. Set `respectGitignore: false` t
 them anyway.
 
 Configuration lives in `klint.yaml` at your project root — the same file the npm
-and PyPI distributions read. See https://github.com/konvert7/klint for the full
+and PyPI distributions read. See <https://github.com/konvert7/klint> for the full
 rule reference.
 
 ## Supported platforms
