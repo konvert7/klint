@@ -292,3 +292,16 @@ fn deny_packages_still_applies_to_a_vendored_copy_an_include_dir_finds() {
 
     assert_eq!(reported, vec![found("src/a.cpp", 1, "arch/imports")]);
 }
+
+#[test]
+fn outside_cpp_a_resolved_project_module_is_not_a_denied_package() {
+    let config = "rules: {}\narch:\n  imports:\n    - from: [\"src/**\"]\n      deny-packages: [helpers]\n      message: \"No helpers package\"\n";
+    let files = [
+        ("src/app.py", "import helpers\n"),
+        ("src/helpers.py", "def f():\n    pass\n"),
+    ];
+
+    let reported = findings("cpp-contrast-python", config, &files);
+
+    assert_eq!(reported, Vec::new());
+}
