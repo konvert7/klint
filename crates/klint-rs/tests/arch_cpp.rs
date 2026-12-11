@@ -101,3 +101,40 @@ fn rules_without_a_cpp_model_stay_quiet_on_cpp() {
 
     assert_eq!(reported, Vec::new());
 }
+
+const COMMENT_BLOCK: &str =
+    "rules: {}\narch:\n  maxCommentBlock:\n    - {limit: 1, in: [\"src/**\"]}\n";
+
+#[test]
+fn a_tall_plain_comment_block_in_cpp_is_reported() {
+    let source = "int a;\n// one\n/* two\n   three */\nint b;\n";
+
+    let reported = findings("cpp-comment-block", COMMENT_BLOCK, &[("src/a.cpp", source)]);
+
+    assert_eq!(
+        reported,
+        vec![found("src/a.cpp", 3, "arch/max-comment-block")]
+    );
+}
+
+#[test]
+fn doxygen_doc_comments_are_free_in_cpp() {
+    let source = "/// Adds.\n/// Twice.\nint add();\n//! Qt style.\n//! Twice.\nint sub();\n/** Block.\n * doc. */\nint mul();\n/*! Qt block.\n * doc. */\nint div();\n";
+
+    let reported = findings("cpp-doc-comments", COMMENT_BLOCK, &[("src/a.hpp", source)]);
+
+    assert_eq!(reported, Vec::new());
+}
+
+#[test]
+fn a_comment_inside_a_string_is_not_a_cpp_comment() {
+    let source = "const char* a = \"// not\";\nconst char* b = \"/* not */\";\n";
+
+    let reported = findings(
+        "cpp-comment-string",
+        COMMENT_BLOCK,
+        &[("src/a.cpp", source)],
+    );
+
+    assert_eq!(reported, Vec::new());
+}
