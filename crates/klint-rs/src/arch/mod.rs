@@ -4,16 +4,16 @@ pub(crate) use contradictions::Reach;
 mod imports;
 mod keys;
 mod layers;
+mod max_lines;
 mod paths;
 mod patterns;
 mod resolve;
 mod schema_shapes;
 
-use crate::files::relative_path;
 use crate::output::Violation;
 use crate::syntax::{CommentRecord, config_entries};
 use schema_shapes::{
-    ArchSeverity, COMMENT_IGNORE, COUNT_DOC_COMMENTS, KEY_PATH, TypeOnly, VALUE_PATTERN,
+    ArchSeverity, COMMENT_IGNORE, COUNT_DOC_COMMENTS, KEY_PATH, REQUIRED_PATTERN, TypeOnly,
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -24,9 +24,12 @@ use tree_sitter::Node;
 use comments::{CommentLines, CommentPass, plan_block_passes, plan_density_passes};
 use imports::{ImportPass, plan_import_passes};
 use keys::{KeyPass, plan_key_passes};
-use layers::{file_naming_globs, resolve_text_mask};
+use layers::file_naming_globs;
+use max_lines::{MaxLinesPass, plan_max_lines_passes};
 use paths::ArchPathRule;
-use patterns::{PatternPass, plan_forbidden_passes, plan_singleton_passes};
+use patterns::{
+    PatternPass, plan_forbidden_passes, plan_required_text_passes, plan_singleton_passes,
+};
 use resolve::ResolveContext;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -135,19 +138,19 @@ struct ArchForbiddenRule {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[schemars(
     deny_unknown_fields,
-    description = "A required-key rule. Without a wildcard, every JSON, YAML or TOML file in scope must have the key, and with `pattern` its value must match. With a wildcard (`dependencies.*`), every matching key that has a value must match `pattern`, and a file with no match is fine.",
+    description = "A required-key or required-text rule. With `key`: without a wildcard, every JSON, YAML or TOML file (or Markdown frontmatter) in scope must have the key, and with `pattern` its value must match; with a wildcard (`dependencies.*`), every matching key that has a value must match `pattern`, and a file with no match is fine. With only `pattern`: every file in scope must have a line that matches it.",
     extend("examples" = [
         "arch:\n  required:\n    - key: compilerOptions.strict\n      pattern: \"true\"\n      in: tsconfig.json\n      message: \"Keep strict mode on\""
     ])
 )]
 struct ArchRequiredRule {
     #[schemars(description = KEY_PATH)]
-    key: StringOrVec,
-    #[schemars(description = VALUE_PATTERN)]
+    key: Option<StringOrVec>,
+    #[schemars(description = REQUIRED_PATTERN)]
     pattern: Option<String>,
     #[serde(rename = "in")]
     #[schemars(
-        description = "Layer name(s) or glob(s) naming the JSON, YAML or TOML files that must have the key."
+        description = "Layer name(s) or glob(s) naming the files that must have the key or the text."
     )]
     in_scope: StringOrVec,
     #[schemars(
@@ -286,13 +289,6 @@ impl StringOrVec {
     }
 }
 
-struct MaxLinesPass {
-    limit: usize,
-    scope: Vec<bool>,
-    message: Option<String>,
-    severity: String,
-}
-
 /// Every arch rule resolved into a per-file pass, with project-wide indexes
 /// and layer scopes built once instead of once per rule. Pass order here is
 /// the order violations are emitted in.
@@ -331,7 +327,10 @@ impl ArchPlan {
     pub(crate) fn build(arch: &ArchConfig, files: &[PathBuf], root: &Path) -> Self {
         Self {
             imports: plan_import_passes(arch, files, root),
-            forbidden: plan_forbidden_passes(arch, files, root),
+            forbidden: plan_forbidden_passes(arch, files, root)
+                .into_iter()
+                .chain(plan_required_text_passes(arch, files, root))
+                .collect(),
             singleton: plan_singleton_passes(arch, files, root),
             max_lines: plan_max_lines_passes(arch, files, root),
             density: plan_density_passes(arch, files, root),
@@ -455,44 +454,4 @@ pub(crate) struct ArchFileScan<'a> {
     pub tree_root: Option<Node<'a>>,
     pub source: &'a [u8],
     pub content: &'a str,
-}
-
-fn plan_max_lines_passes(arch: &ArchConfig, files: &[PathBuf], root: &Path) -> Vec<MaxLinesPass> {
-    let Some(rules) = &arch.max_lines else {
-        return Vec::new();
-    };
-    rules
-        .iter()
-        .map(|rule| MaxLinesPass {
-            limit: rule.limit,
-            scope: resolve_text_mask(&rule.in_scope, arch.layers.as_ref(), root, files),
-            message: rule.message.clone(),
-            severity: rule.severity.as_deref().unwrap_or("error").to_string(),
-        })
-        .collect()
-}
-
-impl MaxLinesPass {
-    fn scan(&self, file_index: usize, file: &Path, root: &Path, content: &str) -> Vec<Violation> {
-        if !self.scope.get(file_index).copied().unwrap_or(false) {
-            return Vec::new();
-        }
-
-        if content.lines().count() <= self.limit {
-            return Vec::new();
-        }
-
-        vec![Violation {
-            file: relative_path(root, file),
-            line: self.limit + 1,
-            rule: "arch/max-lines".to_string(),
-            message: self
-                .message
-                .clone()
-                .unwrap_or_else(|| format!("File exceeds the maximum of {} lines", self.limit)),
-            severity: self.severity.clone(),
-            fix: None,
-            span: None,
-        }]
-    }
 }

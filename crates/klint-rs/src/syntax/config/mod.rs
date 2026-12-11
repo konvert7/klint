@@ -19,6 +19,7 @@ enum Format {
     Json,
     Yaml,
     Toml,
+    Markdown,
 }
 
 pub(crate) fn is_config_path(path: &Path) -> bool {
@@ -26,7 +27,46 @@ pub(crate) fn is_config_path(path: &Path) -> bool {
 }
 
 pub(crate) fn config_entries(path: &Path, content: &str) -> Option<Vec<ConfigEntry>> {
-    let format = format_of(path)?;
+    match format_of(path)? {
+        Format::Markdown => frontmatter_entries(content),
+        format => parsed_entries(format, content),
+    }
+}
+
+/// The keys of a Markdown file's YAML frontmatter, with byte ranges in the
+/// whole file. A file without frontmatter has no keys.
+fn frontmatter_entries(content: &str) -> Option<Vec<ConfigEntry>> {
+    let Some((offset, yaml)) = frontmatter(content) else {
+        return Some(Vec::new());
+    };
+    let mut entries = parsed_entries(Format::Yaml, yaml)?;
+
+    for entry in &mut entries {
+        entry.key = entry.key.start + offset..entry.key.end + offset;
+    }
+
+    Some(entries)
+}
+
+fn frontmatter(content: &str) -> Option<(usize, &str)> {
+    let body = content
+        .strip_prefix("---\r\n")
+        .or_else(|| content.strip_prefix("---\n"))?;
+    let offset = content.len() - body.len();
+    let mut end = 0;
+
+    for line in body.split_inclusive('\n') {
+        if matches!(line.trim_end(), "---" | "...") {
+            return Some((offset, &body[..end]));
+        }
+
+        end += line.len();
+    }
+
+    None
+}
+
+fn parsed_entries(format: Format, content: &str) -> Option<Vec<ConfigEntry>> {
     let mut parser = Parser::new();
     parser.set_language(&language(format)).ok()?;
     let tree = parser.parse(content, None)?;
@@ -43,7 +83,7 @@ pub(crate) fn config_entries(path: &Path, content: &str) -> Option<Vec<ConfigEnt
 
     match format {
         Format::Json => json::collect(root, &mut entries),
-        Format::Yaml => yaml::collect(root, &mut entries),
+        Format::Yaml | Format::Markdown => yaml::collect(root, &mut entries),
         Format::Toml => toml::collect(root, &mut entries),
     }
 
@@ -55,6 +95,7 @@ fn format_of(path: &Path) -> Option<Format> {
         Some("json" | "jsonc") => Some(Format::Json),
         Some("yaml" | "yml") => Some(Format::Yaml),
         Some("toml") => Some(Format::Toml),
+        Some("md" | "markdown") => Some(Format::Markdown),
         _ => None,
     }
 }
@@ -62,7 +103,7 @@ fn format_of(path: &Path) -> Option<Format> {
 fn language(format: Format) -> Language {
     match format {
         Format::Json => tree_sitter_json::LANGUAGE.into(),
-        Format::Yaml => tree_sitter_yaml::LANGUAGE.into(),
+        Format::Yaml | Format::Markdown => tree_sitter_yaml::LANGUAGE.into(),
         Format::Toml => tree_sitter_toml_ng::LANGUAGE.into(),
     }
 }
