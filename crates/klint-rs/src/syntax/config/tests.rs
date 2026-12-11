@@ -124,3 +124,21 @@ fn a_star_inside_a_segment_and_a_double_star_match_like_globs() {
         &segments("overrides")
     ));
 }
+
+#[test]
+fn markdown_frontmatter_gives_keys_at_their_place_in_the_file() {
+    assert_eq!(
+        entries("a.md", "---\r\nname: x\r\n...\r\n# x\r\n"),
+        vec![entry("name", Some("x"), "name")]
+    );
+    assert_eq!(
+        config_entries(Path::new("a.md"), "---\r\nname: x\r\n...\r\n").expect("parses")[0].key,
+        5..9
+    );
+}
+
+#[test]
+fn markdown_without_closed_frontmatter_has_no_keys() {
+    assert_eq!(entries("a.md", "---\nname: x\n# x\n"), Vec::new());
+    assert_eq!(entries("a.markdown", "# x\nname: y\n"), Vec::new());
+}
