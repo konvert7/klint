@@ -271,6 +271,16 @@
           },
           "type": "array"
         },
+        "includeDirs": {
+          "description": "C++ include directories, relative to klint.yaml, in the order the compiler searches them (its `-I` flags). A quoted `#include` is looked up next to the including file first, then here; a `<system>` include only here. A header found in none of them stays unresolved, so `deny`/`allow` never guess where it points.",
+          "examples": [
+            "arch:\n  includeDirs: [\"include\", \"src\"]"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "layers": {
           "additionalProperties": {
             "items": {

@@ -1,5 +1,6 @@
 mod comments;
 mod contradictions;
+mod cpp_includes;
 pub(crate) use contradictions::Reach;
 mod imports;
 mod keys;
@@ -76,6 +77,12 @@ pub(crate) struct ArchConfig {
         description = "Path rules: files and folders that must exist, or must not. They look at the file tree, not at file contents."
     )]
     paths: Option<Vec<ArchPathRule>>,
+    #[serde(rename = "includeDirs")]
+    #[schemars(
+        description = "C++ include directories, relative to klint.yaml, in the order the compiler searches them (its `-I` flags). A quoted `#include` is looked up next to the including file first, then here; a `<system>` include only here. A header found in none of them stays unresolved, so `deny`/`allow` never guess where it points.",
+        extend("examples" = ["arch:\n  includeDirs: [\"include\", \"src\"]"])
+    )]
+    include_dirs: Option<Vec<String>>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -336,7 +343,11 @@ impl ArchPlan {
             density: plan_density_passes(arch, files, root),
             block: plan_block_passes(arch, files, root),
             keys: plan_key_passes(arch, files, root),
-            resolve: ResolveContext::build(root, files),
+            resolve: ResolveContext::build(
+                root,
+                files,
+                arch.include_dirs.as_deref().unwrap_or_default(),
+            ),
         }
     }
 

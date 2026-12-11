@@ -86,11 +86,15 @@ impl ImportPass {
         specifier: &str,
         context: &ResolveContext,
     ) -> Option<&'static str> {
-        match resolve_import(file, root, specifier, context) {
-            Some(resolved) => self.boundary_message(&resolved),
-            None => denies_package(file, specifier, &self.deny_packages)
-                .then_some("Import of a denied package"),
+        let resolved = resolve_import(file, root, specifier, context);
+
+        if (resolved.is_none() || names_package_by_path(file))
+            && denies_package(file, specifier, &self.deny_packages)
+        {
+            return Some("Import of a denied package");
         }
+
+        self.boundary_message(&resolved?)
     }
 
     fn boundary_message(&self, resolved: &Path) -> Option<&'static str> {
@@ -137,6 +141,13 @@ fn span_on_line(source: &[u8], bytes: Range<usize>, line: usize) -> Option<Span>
 fn denies_package(file: &Path, specifier: &str, entries: &[String]) -> bool {
     package_separator(file)
         .is_some_and(|separator| matches_package(package_path(file, specifier), entries, separator))
+}
+
+/// A C++ include names its library by path even when an include directory
+/// resolves it to a vendored copy, so `deny-packages` applies either way.
+/// Elsewhere a specifier that resolves to a project file is not a package.
+fn names_package_by_path(file: &Path) -> bool {
+    is_cpp_source(file)
 }
 
 /// The package path a specifier names. A C++ system include is recorded with
