@@ -36,7 +36,9 @@ fn findings(name: &str, arch: &str, files: &[&str], dirs: &[&str]) -> Vec<Findin
 
     write(
         project.0.join("klint.yaml"),
-        format!("include: [\".\", \"!vendor/**\"]\nrules: {{}}\narch:\n  paths:\n{arch}"),
+        format!(
+            "include: [\".\", \"!vendor/**\", \"!**/*.tmp\"]\nrules: {{}}\narch:\n  paths:\n{arch}"
+        ),
     )
     .expect("write config");
     let output = run(RunOptions {
@@ -129,5 +131,20 @@ fn ignored_and_excluded_paths_do_not_count() {
             &[]
         ),
         vec![found("klint.yaml", 6, "Build first")]
+    );
+}
+
+#[test]
+fn a_file_include_excludes_does_not_count() {
+    let arch = "    - {forbidden: [\"**/*.tmp\", \"**/*.bak\"], message: \"No scratch files\"}\n";
+
+    assert_eq!(
+        findings(
+            "paths-excluded-file",
+            arch,
+            &["src/a.bak", "src/b.tmp"],
+            &[]
+        ),
+        vec![found("src/a.bak", 1, "No scratch files")]
     );
 }
