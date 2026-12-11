@@ -4,6 +4,8 @@ on:
   pull_request:
     branches:
       - main
+      # 2026-12-11: features land on canary first, so their PRs need the mutation gate there too
+      - canary
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref }}
