@@ -105,6 +105,7 @@ interface ProcessReport {
   header?: { glibcVersionRuntime?: string };
 }
 
+/** @internal */
 export function currentLibc(
   platform: string = process.platform,
   report: () => ProcessReport = () => process.report.getReport() as ProcessReport

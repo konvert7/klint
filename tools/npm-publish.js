@@ -10,7 +10,9 @@ const TRANSIENT_ERRORS = [
 const SERVER_ERROR = /npm error code E5\d\d/;
 const ALREADY_PUBLISHED = /cannot publish over (the )?previously published version/i;
 
+/** @internal */
 export const PUBLISH_ATTEMPTS = 3;
+/** @internal */
 export const RETRY_DELAY_MS = 30_000;
 
 /**
@@ -51,10 +53,12 @@ export async function npmPublish({ cwd, label, spawn = spawnSync, sleep = wait, 
   }
 }
 
+/** @internal */
 export function isTransient(output) {
   return TRANSIENT_ERRORS.some((code) => output.includes(code)) || SERVER_ERROR.test(output);
 }
 
+/** @internal */
 export function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }

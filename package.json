@@ -47,7 +47,7 @@
     "nuget:release:dry-run": "bun tools/prepare-nuget-release.ts --version 0.0.0-dry-run",
     "check": "biome check",
     "check-write": "biome check --write",
-    "knip": "knip-bun",
+    "knip": "knip-bun && knip-bun --production",
     "klint": "cargo run --quiet -p klint-rs --",
     "jscpd": "jscpd --noTips",
     "madge": "madge --circular --extensions ts --ts-config tsconfig.json tools tests .agents/hooks",
