@@ -321,6 +321,8 @@ arch:
 
 Inside a git repository, klint skips every file git ignores: `.gitignore` files at every level (including ones above the config, up to the repository root) and `.git/info/exclude`. `node_modules`, `dist` and build output therefore need no `!` patterns, provided they are in `.gitignore`. An ignored file stays skipped even when an `include` pattern names it. Outside a git repository, `.gitignore` files are not read, and klint lints whatever `include` selects. Set `respectGitignore: false` to lint ignored files too. Your global git excludes file (`core.excludesFile`) is not read, so a run gives the same result on every machine.
 
+A rule whose scope contradicts these settings can never fire, so klint warns with `klint/contradiction` at the glob's line in `klint.yaml`: an `in:` glob (or a layer it names) whose folder exists but is git-ignored, excluded by a `!` pattern in `include`, or outside every `include` pattern, and an `arch.paths` glob whose folder is git-ignored or excluded. A glob that matches nothing is not a contradiction: a forbidden path that is absent is the passing state. A glob that starts with a wildcard (`**/*.orig`) is never checked.
+
 `rules` has three parts. Each rule is `"error"`, `"warn"`, `"off"`, or an options object with `severity` and/or `include`.
 
 - `recommended: true` enables the six sonar rules at `error`.

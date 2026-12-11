@@ -76,6 +76,13 @@ fn path_violations(
 }
 
 impl ArchPathRule {
+    pub(super) fn globs(&self) -> Vec<String> {
+        [&self.required, &self.forbidden]
+            .into_iter()
+            .flat_map(|items| globs(items.as_ref()))
+            .collect()
+    }
+
     fn missing<'r>(&'r self, paths: &'r [String]) -> impl Iterator<Item = String> + 'r {
         globs(self.required.as_ref())
             .into_iter()
@@ -123,8 +130,22 @@ fn globs(items: Option<&StringOrVec>) -> Vec<String> {
     items.map(StringOrVec::items).unwrap_or_default()
 }
 
-fn line_of(text: &str, glob: &str) -> usize {
+/// The config line that names this glob: the first line after `arch:` with
+/// the glob not negated by a leading `!`.
+pub(super) fn line_of(text: &str, glob: &str) -> usize {
+    let arch_start = text
+        .lines()
+        .position(|line| line.starts_with("arch:"))
+        .unwrap_or(0);
+
     text.lines()
-        .position(|line| line.contains(glob))
-        .map_or(1, |index| index + 1)
+        .enumerate()
+        .skip(arch_start)
+        .find(|(_, line)| names_glob(line, glob))
+        .map_or(1, |(index, _)| index + 1)
+}
+
+fn names_glob(line: &str, glob: &str) -> bool {
+    line.match_indices(glob)
+        .any(|(at, _)| !line[..at].ends_with('!'))
 }

@@ -21,7 +21,7 @@ use config::{RawConfig, RuleConfig};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use arch::ArchPlan;
+use arch::{ArchPlan, Reach};
 use config::{find_config, read_config, resolve_root};
 use config_check::{config_advisories, has_valid_severity};
 #[doc(hidden)]
@@ -147,6 +147,7 @@ pub(crate) fn lint_loaded(config_dir: &Path, loaded: LoadedConfig) -> Result<Lin
         config_dir,
     ));
     advisories.extend(config_warnings);
+    advisories.extend(contradictions(&raw, &root, &config_path));
     advisories.extend(skill_advisories(config_dir));
 
     Ok(Linted {
@@ -167,6 +168,20 @@ fn path_findings(raw: &RawConfig, root: &Path, config_path: &Path) -> Vec<Violat
     );
 
     arch.path_violations(root, &paths, config_path)
+}
+
+fn contradictions(raw: &RawConfig, root: &Path, config_path: &Path) -> Vec<Violation> {
+    let Some(arch) = raw.arch.as_ref() else {
+        return Vec::new();
+    };
+    let include = include_patterns(raw);
+    let reach = Reach {
+        root,
+        include: &include,
+        respect_gitignore: raw.respect_gitignore.unwrap_or(true),
+    };
+
+    arch.contradictions(&reach, config_path)
 }
 
 fn include_patterns(raw: &RawConfig) -> Vec<String> {
