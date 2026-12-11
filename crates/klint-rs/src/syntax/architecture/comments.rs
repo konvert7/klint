@@ -65,13 +65,22 @@ fn walk_comments(
 /// comments — where TypeScript reserves triple slashes for `/// <reference>`
 /// directives rather than documentation. Rust marks `///` and `//!` in the tree
 /// itself, so its doc comments are read off the node rather than guessed from
-/// the text.
+/// the text. C++ follows Doxygen.
 fn is_doc_comment(language: SourceLanguage, node: Node<'_>, text: &str) -> bool {
     match language {
         SourceLanguage::Rust => has_rust_doc_marker(node),
         SourceLanguage::Swift | SourceLanguage::CSharp if text.starts_with("///") => true,
+        SourceLanguage::Cpp if is_doxygen_marker(text) => true,
         _ => text.starts_with("/**") && text != "/**/",
     }
+}
+
+/// Doxygen's own markers besides `/** */`: `///` line comments and the Qt
+/// style `//!` and `/*! */`.
+fn is_doxygen_marker(text: &str) -> bool {
+    ["///", "//!", "/*!"]
+        .iter()
+        .any(|marker| text.starts_with(marker))
 }
 
 fn has_rust_doc_marker(node: Node<'_>) -> bool {

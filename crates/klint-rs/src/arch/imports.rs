@@ -2,8 +2,8 @@ use super::layers::{in_prefixes, resolve_layer_mask, resolve_layer_prefixes};
 use super::resolve::{ResolveContext, resolve_import};
 use super::*;
 use crate::files::{
-    is_csharp_source, is_javascript_like_source, is_python_source, is_rust_source, is_swift_source,
-    relative_path, supports_import_scan,
+    is_cpp_source, is_csharp_source, is_javascript_like_source, is_python_source, is_rust_source,
+    is_swift_source, relative_path, supports_import_scan,
 };
 use crate::output::{Span, Violation};
 use crate::syntax::scan_imports_from_tree;
@@ -135,14 +135,25 @@ fn span_on_line(source: &[u8], bytes: Range<usize>, line: usize) -> Option<Span>
 }
 
 fn denies_package(file: &Path, specifier: &str, entries: &[String]) -> bool {
-    package_separator(file).is_some_and(|separator| matches_package(specifier, entries, separator))
+    package_separator(file)
+        .is_some_and(|separator| matches_package(package_path(file, specifier), entries, separator))
+}
+
+/// The package path a specifier names. A C++ system include is recorded with
+/// its angle brackets, which are delimiters rather than part of the path.
+fn package_path<'a>(file: &Path, specifier: &'a str) -> &'a str {
+    if is_cpp_source(file) {
+        specifier.trim_start_matches('<').trim_end_matches('>')
+    } else {
+        specifier
+    }
 }
 
 /// What splits a package specifier into segments — `/` for npm specifiers,
 /// `.` for Python modules, so `next` covers `next/headers` and `os` covers
 /// `os.path`. Languages without package-level imports yield nothing.
 fn package_separator(file: &Path) -> Option<&'static str> {
-    if is_javascript_like_source(file) {
+    if is_javascript_like_source(file) || is_cpp_source(file) {
         Some("/")
     } else if is_python_source(file) || is_swift_source(file) || is_csharp_source(file) {
         Some(".")

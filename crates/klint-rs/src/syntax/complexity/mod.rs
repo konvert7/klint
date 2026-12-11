@@ -27,7 +27,10 @@ pub(crate) fn score_node<'a>(
     language: SourceLanguage,
     scores: &mut Vec<FunctionScore<'a>>,
 ) -> ScoringContext<'a> {
-    walker::visit(node, context, complexity_grammar_for(language), scores)
+    match complexity_grammar_for(language) {
+        Some(grammar) => walker::visit(node, context, grammar, scores),
+        None => context,
+    }
 }
 
 pub(crate) fn sort_by_position(scores: &mut [FunctionScore<'_>]) {
@@ -39,7 +42,7 @@ pub(crate) fn sort_by_position(scores: &mut [FunctionScore<'_>]) {
 
 #[cfg(test)]
 fn score_functions<'a>(roots: &[Node<'a>], language: SourceLanguage) -> Vec<FunctionScore<'a>> {
-    let grammar = complexity_grammar_for(language);
+    let grammar = complexity_grammar_for(language).expect("a scored language");
     let mut scores = Vec::new();
 
     for root in roots {
@@ -51,11 +54,15 @@ fn score_functions<'a>(roots: &[Node<'a>], language: SourceLanguage) -> Vec<Func
 }
 
 pub(crate) fn function_name(function: Node<'_>, source: &[u8], language: SourceLanguage) -> String {
-    let grammar = complexity_grammar_for(language);
-    grammar
-        .declared_name(function, source)
-        .or_else(|| grammar.assigned_name(function, source))
-        .unwrap_or_else(|| "<anonymous>".to_string())
+    let name = match complexity_grammar_for(language) {
+        Some(grammar) => grammar
+            .declared_name(function, source)
+            .or_else(|| grammar.assigned_name(function, source)),
+        None => declared_name_node(function)
+            .or_else(|| assigned_name_node(function))
+            .and_then(|name| Some(name.utf8_text(source).ok()?.to_string())),
+    };
+    name.unwrap_or_else(|| "<anonymous>".to_string())
 }
 
 /// Where the function's name is written, when it sits on the line the
@@ -67,7 +74,28 @@ pub(crate) fn function_name_bytes(function: Node<'_>) -> Option<Range<usize>> {
 }
 
 fn declared_name_node(function: Node<'_>) -> Option<Node<'_>> {
-    function.child_by_field_name("name")
+    function
+        .child_by_field_name("name")
+        .or_else(|| innermost_declarator(function))
+}
+
+/// C++ writes a function's name at the end of its declarator chain:
+/// `int& Foo::bar() const` nests `Foo::bar` inside a reference declarator and
+/// a function declarator. A reference declarator holds its inner declarator
+/// without a field name. A lambda's chain ends at its parameter list, which
+/// names nothing.
+fn innermost_declarator(function: Node<'_>) -> Option<Node<'_>> {
+    let mut node = function.child_by_field_name("declarator")?;
+
+    while let Some(inner) = node.child_by_field_name("declarator").or_else(|| {
+        (node.kind() == "reference_declarator")
+            .then(|| node.named_child(0))
+            .flatten()
+    }) {
+        node = inner;
+    }
+
+    (node.parent()?.kind() == "function_declarator").then_some(node)
 }
 
 fn assigned_name_node(function: Node<'_>) -> Option<Node<'_>> {
@@ -76,6 +104,7 @@ fn assigned_name_node(function: Node<'_>) -> Option<Node<'_>> {
         "variable_declarator" | "public_field_definition" => "name",
         "assignment_expression" | "assignment" => "left",
         "let_declaration" => "pattern",
+        "init_declarator" => "declarator",
         "pair" => "key",
         _ => return None,
     };
@@ -84,9 +113,7 @@ fn assigned_name_node(function: Node<'_>) -> Option<Node<'_>> {
 }
 
 pub(crate) fn is_scored_function(language: SourceLanguage, kind: &str) -> bool {
-    complexity_grammar_for(language)
-        .function_kinds()
-        .contains(&kind)
+    complexity_grammar_for(language).is_some_and(|grammar| grammar.function_kinds().contains(&kind))
 }
 
 #[cfg(test)]

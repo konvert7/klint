@@ -98,6 +98,7 @@ pub(crate) fn convention_of(node: Node<'_>, language: SourceLanguage) -> Option<
             _ => None,
         },
         SourceLanguage::CSharp => csharp(kind),
+        SourceLanguage::Cpp => None,
         SourceLanguage::Swift => match kind {
             "function_declaration" => Some(CAMEL_FUNCTION),
             "class_declaration" | "protocol_declaration" => Some(PASCAL_TYPE),

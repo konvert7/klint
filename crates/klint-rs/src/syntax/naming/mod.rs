@@ -119,7 +119,7 @@ fn trimmable(language: SourceLanguage) -> (&'static [char], &'static [char]) {
         SourceLanguage::JavaScriptLike => (&['$', '_'], &['$', '_']),
         SourceLanguage::CSharp => (&['@', '_'], &['_']),
         SourceLanguage::Swift => (&['`', '_'], &['`', '_']),
-        SourceLanguage::Python | SourceLanguage::Rust => (&['_'], &['_']),
+        SourceLanguage::Python | SourceLanguage::Rust | SourceLanguage::Cpp => (&['_'], &['_']),
     }
 }
 

@@ -67,6 +67,7 @@ pub(crate) enum SourceLanguage {
     Swift,
     Rust,
     CSharp,
+    Cpp,
 }
 
 fn language_for_path(path: &Path) -> Language {
@@ -75,6 +76,7 @@ fn language_for_path(path: &Path) -> Language {
         SourceLanguage::Swift => tree_sitter_swift::LANGUAGE.into(),
         SourceLanguage::Rust => tree_sitter_rust::LANGUAGE.into(),
         SourceLanguage::CSharp => tree_sitter_c_sharp::LANGUAGE.into(),
+        SourceLanguage::Cpp => tree_sitter_cpp::LANGUAGE.into(),
         SourceLanguage::JavaScriptLike => {
             if is_jsx_path(path) {
                 tree_sitter_typescript::LANGUAGE_TSX.into()
@@ -85,12 +87,18 @@ fn language_for_path(path: &Path) -> Language {
     }
 }
 
+/// C++ sources and headers. `.h` is read as C++: tree-sitter-cpp parses C
+/// headers too, and a C++ project's headers mostly use `.h`.
+pub(crate) const CPP_EXTENSIONS: &[&str] =
+    &["cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "h++", "h"];
+
 pub(crate) fn source_language_for_path(path: &Path) -> SourceLanguage {
     match path.extension().and_then(|ext| ext.to_str()) {
         Some("py") => SourceLanguage::Python,
         Some("swift") => SourceLanguage::Swift,
         Some("rs") => SourceLanguage::Rust,
         Some("cs") => SourceLanguage::CSharp,
+        Some(ext) if CPP_EXTENSIONS.contains(&ext) => SourceLanguage::Cpp,
         _ => SourceLanguage::JavaScriptLike,
     }
 }

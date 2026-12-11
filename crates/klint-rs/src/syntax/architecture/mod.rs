@@ -1,4 +1,5 @@
 mod comments;
+mod cpp;
 mod csharp;
 mod javascript;
 mod jsx;
@@ -14,6 +15,7 @@ use crate::syntax::{SourceLanguage, language_for_path, source_language_for_path}
 
 pub use comments::CommentRecord;
 pub(crate) use comments::scan_comments_from_tree;
+use cpp::walk_cpp_includes;
 use csharp::{walk_csharp_imports, walk_csharp_namespaces};
 use javascript::walk_imports;
 pub(crate) use jsx::scan_jsx_elements_from_tree;
@@ -76,6 +78,7 @@ pub(crate) fn scan_imports_from_tree(
         SourceLanguage::Rust => walk_rust_imports(root, source, &mut imports),
         SourceLanguage::CSharp => walk_csharp_imports(root, source, &mut imports),
         SourceLanguage::JavaScriptLike => walk_imports(root, source, &mut imports),
+        SourceLanguage::Cpp => walk_cpp_includes(root, source, &mut imports),
     }
 
     imports

@@ -41,6 +41,7 @@ fn is_length_kind(language: SourceLanguage, kind: &str) -> bool {
                 | "lambda_expression"
                 | "anonymous_method_expression"
         ),
+        SourceLanguage::Cpp => matches!(kind, "function_definition" | "lambda_expression"),
     }
 }
 
@@ -60,6 +61,7 @@ fn single_token_kinds(language: SourceLanguage) -> &'static [&'static str] {
             "interpolated_string_expression",
             "character_literal",
         ],
+        SourceLanguage::Cpp => &[],
     }
 }
 

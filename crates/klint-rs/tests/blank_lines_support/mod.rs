@@ -10,6 +10,7 @@ pub mod edge_cases_rs_sw_cs;
 pub mod edge_cases_ts;
 pub mod fix_cases;
 pub mod fixtures;
+mod fixtures_cpp;
 mod fixtures_cs;
 mod fixtures_swift_rs;
 mod fixtures_ts_py;
