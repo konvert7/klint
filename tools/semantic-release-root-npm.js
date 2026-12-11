@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { npmPublish } from "./npm-publish.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -69,10 +70,12 @@ export async function publish(pluginConfig = {}, context) {
   }
   writePackageJson(cwd, packageJson);
 
-  const result = spawn("npm", ["publish", "--access", "public"], {
+  const result = await npmPublish({
     cwd,
-    encoding: "utf-8",
-    stdio: "inherit",
+    label: packageJson.name,
+    spawn,
+    sleep: pluginConfig.sleep,
+    logger: context.logger,
   });
 
   if (result.status !== 0) {
