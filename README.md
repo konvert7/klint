@@ -612,7 +612,21 @@ arch:
       message: "Pin exact versions"
   ```
 - The report points at the key's line and column. A file that does not parse is skipped.
-- The file type comes from the extension: `.json`, `.jsonc`, `.yaml`, `.yml`, `.toml`. The `in:` glob must name the files, as for any config file (see above).
+- In a Markdown file, the keys are those of its YAML frontmatter: the block between a `---` first line and the next `---` (or `...`) line. A file without frontmatter has no keys, so `required` reports each key missing on line 1:
+
+  ```yaml
+  required:
+    - {key: name, in: "skills/**/SKILL.md", message: "Name the skill"}
+    - {key: status, pattern: "re:^(draft|published)$", in: "docs/adr/*.md", message: "Set the ADR status"}
+  ```
+- `required` with only `pattern` (no `key`) requires text: every file in scope must have a line that matches, in any text file the `in:` glob names. A file without one is reported on line 1. This requires a section in every `AGENTS.md`:
+
+  ```yaml
+  required:
+    - {pattern: "re:^## Testing$", in: "**/AGENTS.md", message: "Say how to test"}
+  ```
+  The match is per line and does not know Markdown, so a heading inside a code fence counts too.
+- The file type comes from the extension: `.json`, `.jsonc`, `.yaml`, `.yml`, `.toml`, and `.md`/`.markdown` for frontmatter. The `in:` glob must name the files, as for any config file (see above).
 
 ### Comment Budgets
 
