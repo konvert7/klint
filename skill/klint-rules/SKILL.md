@@ -309,7 +309,7 @@ comments — code containing the same text is untouched. Enforced identically in
 Pick `blank-line-before-control-flow` to keep an `if`, loop, `switch`/`match`, `try`, `return` or
 similar statement visually separate from the statement above it. Pick `blank-line-after-block` for the
 IDE2003-style rule: a blank line below a block statement when another statement follows it. Both run
-on TypeScript/JavaScript, Python, Swift, Rust and C#, and both are opt-in.
+on TypeScript/JavaScript, Python, Swift, Rust, C# and C++, and both are opt-in.
 
 ```yaml
 rules:
@@ -346,13 +346,13 @@ rules:
   `continue` or `break`. On the after rule, such a guard counts as a block, so the statement after it
   gets a blank line; consecutive guards stay together and the line goes after the last one. On the
   before rule, a guard directly below another guard needs no blank line. Set it on both rules to keep
-  a run of guards as one paragraph. TypeScript/JavaScript and C#.
+  a run of guards as one paragraph. TypeScript/JavaScript, C# and C++.
 
 `klint --fix` inserts the missing blank lines, one per gap, and changes nothing else. Files with a
 syntax error are skipped. Run `klint --fix` again to confirm it reports nothing left to fix.
 
 A comment directly above a statement belongs to it, so the blank line goes above the comment. A
-Python docstring counts as a comment. A C# preprocessor line or a Swift `#if`/`#else`/`#endif` line
+Python docstring counts as a comment. A C# or C++ preprocessor line or a Swift `#if`/`#else`/`#endif` line
 separates statements like a blank line, so no line is inserted next to it.
 
 ### Cognitive complexity — cap per-function complexity
@@ -408,7 +408,7 @@ rules:
 
 Pick `function-length` to gate how long each function body may be, the way Biome's
 `noExcessiveLinesPerFunction` does, with the same counts, on TypeScript/JavaScript, Python, Swift,
-Rust and C#. It is opt-in.
+Rust, C# and C++. It is opt-in.
 
 ```yaml
 rules:

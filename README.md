@@ -9,7 +9,7 @@
 
 [Website](https://www.konvert7.com/klint) · [Docs](https://www.konvert7.com/klint/docs) · [Changelog](https://github.com/konvert7/klint/releases)
 
-Architecture-as-Code linting for TypeScript, Python, Swift, Rust, and C# projects, in one native binary.
+Architecture-as-Code linting for TypeScript, Python, Swift, Rust, C#, and C++ projects, in one native binary.
 
 Biome, oxlint, Ruff, and SwiftLint are excellent at syntax, style, and fast local correctness. klint handles the rules that need project context: layer boundaries, singleton ownership, forbidden patterns, comment and file-size budgets, and repository policies that should block an AI agent or CI run before code lands.
 
@@ -686,30 +686,32 @@ An ignored line still counts in the density denominator — it is a physical lin
 
 ### Language Support
 
-klint scans TypeScript/JavaScript (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`), Python, Swift, Rust, and C#. Every architecture rule is enforced from the same `klint.yaml`, but what a rule can *see* depends on what the language actually has.
+klint scans TypeScript/JavaScript (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`), Python, Swift, Rust, C#, and C++ (`.cpp`, `.cc`, `.cxx`, `.c++`, `.hpp`, `.hh`, `.hxx`, `.h++`, `.h`). Every architecture rule is enforced from the same `klint.yaml`, but what a rule can *see* depends on what the language actually has.
 
-| | TypeScript / JavaScript | Python | Swift | Rust | C# |
-|---|---|---|---|---|---|
-| **Parser** | tree-sitter | tree-sitter | tree-sitter | tree-sitter | tree-sitter |
-| `arch.imports` — static | ✅ | ✅ | ✅ | ✅ `use` | ✅ `using` |
-| `arch.imports` — dynamic | ✅ `import()` | ✅ `importlib.import_module`, `__import__` | — | — | — |
-| `arch.imports` — re-exports | ✅ `export … from` | — | ✅ `@_exported import` | ✅ `pub use` | — |
-| `arch.imports` — multi-target | — | ✅ `import a, b` | — | ✅ `use a::{b, c}` | — |
-| `type-only: allow` | ✅ `import type` | ✅ `if TYPE_CHECKING:` | — | — | — |
-| Path aliases | ✅ `tsconfig.json` `paths` | — | — | — | — |
-| Module resolution | relative paths + alias chains | relative, absolute, and PEP 420 namespace packages | module name against project dirs and file stems | `crate::`/`self::`/`super::` against the directory tree | `using` namespace against project namespace declarations |
-| `deny-packages` | ✅ `/` segments | ✅ `.` segments | ✅ `.` segments, module granularity | ✅ `::` segments | ✅ `.` segments |
-| `arch.forbidden` / `singleton` — `pattern` | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `arch.forbidden` / `singleton` — `jsx-element` | ✅ | — | — | — | — |
-| `arch.maxLines` | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `arch.maxCommentDensity` / `maxCommentBlock` | ✅ `//`, `/* */`, `/** */` docs | ✅ `#` | ✅ `//`, `/* */`, `///` and `/** */` docs | ✅ `//`, `/* */`, `///` and `//!` docs | ✅ `//`, `/* */`, `///` and `/** */` docs |
-| Built-in rules and plugins | ✅ | ✗ ¹ | ✗ ¹ | ✗ ¹ | ✗ ¹ |
+| | TypeScript / JavaScript | Python | Swift | Rust | C# | C++ |
+|---|---|---|---|---|---|---|
+| **Parser** | tree-sitter | tree-sitter | tree-sitter | tree-sitter | tree-sitter | tree-sitter |
+| `arch.imports` — static | ✅ | ✅ | ✅ | ✅ `use` | ✅ `using` | ✅ `#include` |
+| `arch.imports` — dynamic | ✅ `import()` | ✅ `importlib.import_module`, `__import__` | — | — | — | — |
+| `arch.imports` — re-exports | ✅ `export … from` | — | ✅ `@_exported import` | ✅ `pub use` | — | — |
+| `arch.imports` — multi-target | — | ✅ `import a, b` | — | ✅ `use a::{b, c}` | — | — |
+| `type-only: allow` | ✅ `import type` | ✅ `if TYPE_CHECKING:` | — | — | — | — |
+| Path aliases | ✅ `tsconfig.json` `paths` | — | — | — | — | ✗ `-I` include directories ² |
+| Module resolution | relative paths + alias chains | relative, absolute, and PEP 420 namespace packages | module name against project dirs and file stems | `crate::`/`self::`/`super::` against the directory tree | `using` namespace against project namespace declarations | quoted `#include` against the including file's directory |
+| `deny-packages` | ✅ `/` segments | ✅ `.` segments | ✅ `.` segments, module granularity | ✅ `::` segments | ✅ `.` segments | ✅ `/` segments of the include path |
+| `arch.forbidden` / `singleton` — `pattern` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `arch.forbidden` / `singleton` — `jsx-element` | ✅ | — | — | — | — | — |
+| `arch.maxLines` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `arch.maxCommentDensity` / `maxCommentBlock` | ✅ `//`, `/* */`, `/** */` docs | ✅ `#` | ✅ `//`, `/* */`, `///` and `/** */` docs | ✅ `//`, `/* */`, `///` and `//!` docs | ✅ `//`, `/* */`, `///` and `/** */` docs | ✅ `//`, `/* */`, Doxygen `///`, `//!`, `/** */` and `/*! */` docs |
+| Built-in rules and plugins | ✅ | ✗ ¹ | ✗ ¹ | ✗ ¹ | ✗ ¹ | ✗ ¹ |
 
 **✅** supported · **—** the language has no equivalent construct · **✗** not supported yet
 
-¹ except `blank-line-before-control-flow` and `blank-line-after-block`, which run on all five languages.
+¹ except `blank-line-before-control-flow` and `blank-line-after-block`, which run on all six languages.
 
-A dash is not a gap. Swift has no dynamic import expression, no `import type`, and one module per declaration; Rust has no dynamic import and no type-only import; C# has no dynamic `using`, no type-only import, and one namespace per `using`. Those rows can never be filled. The `✗` rows are real limits: the rule set and custom rules are written against the TypeScript AST, and type-aware rules need a type checker that only the TS engine has. The one exception is the pair of blank-line rules, which read each language's own syntax tree and so run on all five.
+² klint does not read the build's include path yet, so a quoted include found only through `-I` directories, and every `<system>` include, stays unresolved: `deny`/`allow` never guess where it points, and `deny-packages` still matches it.
+
+A dash is not a gap. Swift has no dynamic import expression, no `import type`, and one module per declaration; Rust has no dynamic import and no type-only import; C# has no dynamic `using`, no type-only import, and one namespace per `using`; C++ has no dynamic include, no re-export and no type-only include. Those rows can never be filled. The `✗` rows are real limits: the rule set and custom rules are written against the TypeScript AST, and type-aware rules need a type checker that only the TS engine has. The one exception is the pair of blank-line rules, which read each language's own syntax tree and so run on all six.
 
 Imports are read off the AST in every language, so a specifier written inside a comment or a string is never an import — including nested Swift block comments.
 
@@ -902,6 +904,54 @@ or NuGet restore graph.
 Comment budget rules apply to C# too, where `///` XML doc comments count as
 doc-comments alongside `/** */`.
 
+### C++ Architecture Checks
+
+klint applies architecture rules to C++ sources and headers:
+
+```yaml
+include: ["src"]
+
+rules: {}
+
+arch:
+  layers:
+    ui: ["src/ui/**"]
+    data: ["src/data/**"]
+
+  imports:
+    - from: ui
+      deny: data
+      message: "UI must go through services, not include data headers"
+    - from: ["src/**"]
+      deny-packages: ["boost"]
+      message: "Use the standard library instead of Boost"
+
+  forbidden:
+    - pattern: "printf("
+      in: ui
+      message: "Use the logger"
+```
+
+`#include` is C++'s import. klint reads it off the AST wherever it sits, including
+inside `#if` branches and namespaces, so an include in a comment or a string is
+never an import. An include whose path is a macro names no file and is skipped.
+
+A quoted include resolves to the including file's own directory when the header
+is there, which is where the compiler looks first, so `deny`/`allow` see it
+exactly. klint does not read the build's include path, so a header found only
+through `-I` directories and every `<system>` include stay unresolved rather than
+guessed. `deny-packages` matches the include path in either form on `/`
+segments: `boost` denies `<boost/asio.hpp>` and an unresolved
+`"boost/json.hpp"`, but never `<boostrap.h>`.
+
+Comment budgets count `//` and `/* */`; Doxygen's `///`, `//!`, `/** */` and
+`/*! */` are doc-comments. `.h` files are read as C++; `.c` files are not
+scanned.
+
+tree-sitter parses C++ without running the preprocessor. Code that only makes
+sense after macro expansion can parse with errors; the blank-line rules and
+`function-length` skip a file with a syntax error rather than report on a guess.
+
 ## Built-in Rules
 
 | Rule | Description |
@@ -914,15 +964,15 @@ doc-comments alongside `/** */`.
 | `no-string-match` | `String#match()` usage better expressed with clearer APIs |
 | `blank-line-before-control-flow` | Blank line above a control-flow statement that follows another statement; autofix |
 | `blank-line-after-block` | Blank line below a block statement when another statement follows; autofix |
-| `cognitive-complexity` | Function whose cognitive complexity (SonarJS / SonarSource model) is above its `warn`/`error` limits, in all five languages; opt-in, no autofix |
-| `function-length` | Function whose body has more lines than its `warn`/`error` limits (counted like Biome's `noExcessiveLinesPerFunction`), in all five languages; opt-in, no autofix |
+| `cognitive-complexity` | Function whose cognitive complexity (SonarJS / SonarSource model) is above its `warn`/`error` limits, in TypeScript/JavaScript, Python, Swift, Rust and C#; opt-in, no autofix |
+| `function-length` | Function whose body has more lines than its `warn`/`error` limits (counted like Biome's `noExcessiveLinesPerFunction`), in all six languages; opt-in, no autofix |
 | `naming-convention` | Function and class names that break their language's convention (TS/JS like Biome's `useNamingConvention`); opt-in, unsafe rename fix for local TS/JS names |
 
 Rules that needed TypeScript's type checker were removed in 1.0; see [Upgrading from klint 0.x](#upgrading-from-klint-0x).
 
 ### Blank lines around control flow
 
-`blank-line-before-control-flow` asks for a blank line above a control-flow statement that follows another statement in its block. `blank-line-after-block` asks for a blank line below a block statement when another statement follows it in the same block. Both work on TypeScript/JavaScript, Python, Swift, Rust and C#. They are opt-in, and `klint --fix` inserts the missing line.
+`blank-line-before-control-flow` asks for a blank line above a control-flow statement that follows another statement in its block. `blank-line-after-block` asks for a blank line below a block statement when another statement follows it in the same block. Both work on TypeScript/JavaScript, Python, Swift, Rust, C# and C++. They are opt-in, and `klint --fix` inserts the missing line.
 
 ```yaml
 rules:
@@ -951,17 +1001,17 @@ rules:
 - `allowSetup` (before rule only, default `true`) turns the setup exception on or off, described below.
 - `guards` (both rules, default `false`) groups braceless guards, described below.
 
-| keyword | TypeScript / JavaScript | Python | Swift | Rust | C# |
-|---|---|---|---|---|---|
-| `if` | `if` | `if` | `if` | `if`, `if let` | `if` |
-| `for` | `for`, `for…in`, `for…of` | `for` | `for…in` | `for` | `for`, `foreach` |
-| `while` | `while`, `do…while` | `while` | `while`, `repeat…while` | `while`, `while let` | `while`, `do…while` |
-| `switch` (alias `match`) | `switch` | `match` | `switch` | `match` | `switch` statement |
-| `try` | `try` | `try` | `do` | — | `try` |
-| `return` (before rule only) | `return` | `return` | `return` | `return` | `return` |
-| `guard` | — | — | `guard` | — | — |
-| `loop` | — | — | — | `loop` | — |
-| `with` | — | `with` | — | — | — |
+| keyword | TypeScript / JavaScript | Python | Swift | Rust | C# | C++ |
+|---|---|---|---|---|---|---|
+| `if` | `if` | `if` | `if` | `if`, `if let` | `if` | `if` |
+| `for` | `for`, `for…in`, `for…of` | `for` | `for…in` | `for` | `for`, `foreach` | `for`, range `for` |
+| `while` | `while`, `do…while` | `while` | `while`, `repeat…while` | `while`, `while let` | `while`, `do…while` | `while`, `do…while` |
+| `switch` (alias `match`) | `switch` | `match` | `switch` | `match` | `switch` statement | `switch` |
+| `try` | `try` | `try` | `do` | — | `try` | `try` |
+| `return` (before rule only) | `return` | `return` | `return` | `return` | `return` | `return` |
+| `guard` | — | — | `guard` | — | — | — |
+| `loop` | — | — | — | `loop` | — | — |
+| `with` | — | `with` | — | — | — | — |
 
 **Comments.** A comment that starts its own line directly above a statement belongs to that statement. The before rule puts the blank line above the comment. The after rule puts the blank line between the block and a comment that follows the block, so the comment stays with the statement below.
 
@@ -1064,7 +1114,7 @@ A nested function (closure, lambda, arrow, local function) is scored and reporte
 
 ### Function length
 
-`function-length` reports every function whose body has more lines than its `warn` or `error` limit, in TypeScript/JavaScript, Python, Swift, Rust and C#. It is opt-in and has no fix. It counts with Biome 2.6.5's `noExcessiveLinesPerFunction` algorithm in every language, so a TypeScript function gets the same count as in Biome.
+`function-length` reports every function whose body has more lines than its `warn` or `error` limit, in TypeScript/JavaScript, Python, Swift, Rust, C# and C++. It is opt-in and has no fix. It counts with Biome 2.6.5's `noExcessiveLinesPerFunction` algorithm in every language, so a TypeScript function gets the same count as in Biome.
 
 ```yaml
 rules:
@@ -1105,7 +1155,7 @@ rules:
 
 **Counting.** Only the body counts, not the signature line, decorators or attributes. Every line break before a token in the body counts, except a break before `{` or `}`, so lines that hold only braces (and `};`) do not count. Comment lines and blank lines count. With `skipBlankLines`, a run of blank lines adds nothing beyond the line it leads to. A multi-line string or template counts once. Blank lines before the closing brace do not count. A nested function's lines count toward its parent, and the nested function is also checked on its own. Python counts each statement's line (there are no braces), and docstrings count.
 
-**What counts as a function.** The same list as `cognitive-complexity` (see above), but getters and setters are excluded in every language: TypeScript `get` and `set` methods, Swift computed getters and setters, and C# property and indexer accessors. `cognitive-complexity` does check those.
+**What counts as a function.** The same list as `cognitive-complexity` (see above), but getters and setters are excluded in every language: TypeScript `get` and `set` methods, Swift computed getters and setters, and C# property and indexer accessors. `cognitive-complexity` does check those. C++, which `cognitive-complexity` does not score yet: function definitions (methods, out-of-line `Foo::bar` definitions, templates) and lambdas, named by their declarator or, for a lambda, by the variable it initialises.
 
 **Not checked.** Bodyless declarations, and files with a syntax error.
 
