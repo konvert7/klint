@@ -6,7 +6,7 @@ pub(super) const COUNT_DOC_COMMENTS: &str = "Count doc-comments toward the limit
 
 pub(super) const COMMENT_IGNORE: &str = "Comment lines matching these patterns are structural, not prose — marker comments a build or codegen step reads, for example — and count toward neither limit. A literal substring by default; prefix with `re:` for a regex. Ignored lines still count in the density denominator (they are physical lines) and still hold a comment block together, so a marker cannot be used to split an over-tall block.";
 
-pub(super) const KEY_PATH: &str = "Dotted key path(s) in a JSON, YAML or TOML file, or in a Markdown file's YAML frontmatter, e.g. `compilerOptions.strict` or `dependencies.*`. Within a segment `*` matches any text (`*Dependencies`); `**` matches one or more segments; list items are numbered from 0. In a list, an entry starting with `!` excludes the keys it matches.";
+pub(super) const KEY_PATH: &str = "Dotted key path(s) in a JSON, YAML or TOML file, or in a Markdown file's YAML frontmatter, e.g. `compilerOptions.strict` or `dependencies.*`. Within a segment `*` matches any text (`*Dependencies`); `**` matches one or more segments; list items are numbered from 0, or picked by a sibling value with `env[name=DB].value_from`. In a list, an entry starting with `!` excludes the keys it matches.";
 
 pub(super) const REQUIRED_PATTERN: &str = "With `key`, the value the key must have. Without `key`, text some line of every file in scope must contain; a file without it is reported on line 1. A literal must equal the value (or appear in the line) exactly; prefix with `re:` to search with a regular expression instead (`re:^## Testing$`).";
 
