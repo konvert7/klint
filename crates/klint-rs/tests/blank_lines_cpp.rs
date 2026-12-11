@@ -62,6 +62,11 @@ const SETUP: &[Case] = &[
         &[3],
     ),
     (
+        "member access is not the name",
+        "  x = g();\n  if (s.x) {\n    h();\n  }\n",
+        &[3],
+    ),
+    (
         "member target assigns no name",
         "  s.x = g();\n  if (x) {\n    h();\n  }\n",
         &[3],
@@ -114,8 +119,16 @@ fn a_case_label_value_is_not_a_statement() {
 }
 
 #[test]
-fn a_preprocessor_line_counts_as_a_separator() {
-    let body = "  g();\n#ifdef DEBUG\n  if (a) {\n    h();\n  }\n#endif\n";
+fn a_pragma_line_above_a_loop_separates_it_like_a_blank_line() {
+    let body =
+        "  g();\n#pragma omp parallel for\n  for (int i = 0; i < n; i++) {\n    h(i);\n  }\n";
+
+    assert_eq!(before_lines(body), Vec::<u64>::new());
+}
+
+#[test]
+fn statements_inside_an_ifdef_branch_are_not_checked() {
+    let body = "  g();\n#ifdef DEBUG\n  h();\n  if (a) {\n    h();\n  }\n#endif\n";
 
     assert_eq!(before_lines(body), Vec::<u64>::new());
 }

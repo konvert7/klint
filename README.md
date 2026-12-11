@@ -951,6 +951,9 @@ scanned.
 tree-sitter parses C++ without running the preprocessor. Code that only makes
 sense after macro expansion can parse with errors; the blank-line rules and
 `function-length` skip a file with a syntax error rather than report on a guess.
+The blank-line rules also leave statements inside `#if`/`#ifdef` branches
+unchecked, and a preprocessor line such as `#pragma omp parallel for` directly
+above a statement separates it like a blank line.
 
 ## Built-in Rules
 
