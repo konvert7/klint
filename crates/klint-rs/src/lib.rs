@@ -28,7 +28,7 @@ use config_check::{config_advisories, has_valid_severity};
 pub use config_keys::config_key_paths;
 use config_shape::resolve_rules;
 use engine::run_engine;
-use files::{read_files, resolve_files};
+use files::{project_paths, read_files, resolve_files};
 pub use fix::FixScope;
 pub use fix::MAX_FIX_PASSES;
 use fix::{Originals, apply_fixes, fix_until_stable, has_fixes};
@@ -134,7 +134,8 @@ pub(crate) fn lint_loaded(config_dir: &Path, loaded: LoadedConfig) -> Result<Lin
         .as_ref()
         .map(|arch| ArchPlan::build(arch, &files, &root));
 
-    let findings = run_engine(&rule_passes, arch_plan.as_ref(), &files, &contents, &root);
+    let mut findings = run_engine(&rule_passes, arch_plan.as_ref(), &files, &contents, &root);
+    findings.extend(path_findings(&raw, &root, &config_path));
     let mut advisories: Vec<Violation> =
         schema_version_advisory(raw.schema.as_deref(), &config_path)
             .into_iter()
@@ -155,8 +156,25 @@ pub(crate) fn lint_loaded(config_dir: &Path, loaded: LoadedConfig) -> Result<Lin
     })
 }
 
+fn path_findings(raw: &RawConfig, root: &Path, config_path: &Path) -> Vec<Violation> {
+    let Some(arch) = raw.arch.as_ref().filter(|arch| arch.has_path_rules()) else {
+        return Vec::new();
+    };
+    let paths = project_paths(
+        root,
+        &include_patterns(raw),
+        raw.respect_gitignore.unwrap_or(true),
+    );
+
+    arch.path_violations(root, &paths, config_path)
+}
+
+fn include_patterns(raw: &RawConfig) -> Vec<String> {
+    raw.include.clone().unwrap_or_else(|| vec![".".to_string()])
+}
+
 fn project_files(raw: &RawConfig, root: &Path) -> Result<Vec<PathBuf>, String> {
-    let include = raw.include.clone().unwrap_or_else(|| vec![".".to_string()]);
+    let include = include_patterns(raw);
     let text_globs = raw
         .arch
         .as_ref()

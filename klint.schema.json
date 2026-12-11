@@ -478,6 +478,64 @@
           },
           "type": "array"
         },
+        "paths": {
+          "description": "Path rules: files and folders that must exist, or must not. They look at the file tree, not at file contents.",
+          "items": {
+            "additionalProperties": false,
+            "description": "A path rule. `required` globs must each match at least one existing file or folder; `forbidden` globs must match none. Files git ignores and paths `include` excludes with `!` do not count.",
+            "examples": [
+              "arch:\n  paths:\n    - required: \"src/lib/auth.ts\"\n      message: \"Auth lives in one place\"\n    - forbidden: [\"src/legacy/**\", \"**/*.orig\"]\n      message: \"Delete it instead of keeping it around\""
+            ],
+            "properties": {
+              "forbidden": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                ],
+                "description": "Glob(s) no existing file or folder may match. Each match is reported once: a forbidden folder is reported, not everything inside it. An entry starting with `!` excludes the paths it matches."
+              },
+              "message": {
+                "description": "Message shown when the rule is broken.",
+                "type": "string"
+              },
+              "required": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                ],
+                "description": "Glob(s) that must each match at least one existing file or folder. A missing one is reported at its line in the config."
+              },
+              "severity": {
+                "description": "Severity for the arch rule. \"error\" exits with code 2; \"warn\" reports but exits 0. (arch rules cannot be \"off\" — remove the entry instead.)",
+                "enum": [
+                  "error",
+                  "warn",
+                  null
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "required": {
           "description": "Required-key rules for JSON, YAML and TOML files: a key that must exist, optionally with a value pattern.",
           "items": {

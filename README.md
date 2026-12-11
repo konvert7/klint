@@ -487,6 +487,23 @@ arch:
 
 `jsx-element` matches intrinsic HTML elements only — not custom components like `<Button>`. Use `arch.imports` to restrict those.
 
+### Required and Forbidden Paths
+
+Require that a file or folder exists, or forbid one, by looking at the file tree instead of file contents:
+
+```yaml
+arch:
+  paths:
+    - required: "src/lib/auth.ts"
+      message: "Auth lives in one place"
+    - forbidden: ["src/legacy/**", "**/*.orig", "!fixtures/**"]
+      message: "Delete it instead of keeping it around"
+```
+
+- `required` globs must each match at least one existing file or folder; an empty folder counts. A missing one is reported at its line in `klint.yaml`.
+- `forbidden` globs must match nothing. Each match is reported once, at line 1 of the path: a forbidden folder is reported, not every file inside it. Any file type counts, not only the ones klint lints. An entry starting with `!` excludes the paths it matches.
+- Paths git ignores (with `respectGitignore` on, the default) and paths `include` excludes with `!` do not count, so `forbidden: "dist/**"` is silent when `dist/` is in `.gitignore`. `.git` never counts. The positive `include` patterns do not narrow path rules: they choose which files are linted, and a path rule looks at the whole project.
+
 ### Singleton Locations
 
 Enforce that a pattern appears only in one designated file:

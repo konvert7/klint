@@ -2,6 +2,7 @@ mod comments;
 mod imports;
 mod keys;
 mod layers;
+mod paths;
 mod patterns;
 mod resolve;
 mod schema_shapes;
@@ -22,6 +23,7 @@ use comments::{CommentLines, CommentPass, plan_block_passes, plan_density_passes
 use imports::{ImportPass, plan_import_passes};
 use keys::{KeyPass, plan_key_passes};
 use layers::{file_naming_globs, resolve_text_mask};
+use paths::ArchPathRule;
 use patterns::{PatternPass, plan_forbidden_passes, plan_singleton_passes};
 use resolve::ResolveContext;
 
@@ -65,6 +67,10 @@ pub(crate) struct ArchConfig {
         description = "Per-block comment-height caps. Limit how many comment lines may stack together; doc-comments are exempt by default."
     )]
     max_comment_block: Option<Vec<ArchMaxCommentBlockRule>>,
+    #[schemars(
+        description = "Path rules: files and folders that must exist, or must not. They look at the file tree, not at file contents."
+    )]
+    paths: Option<Vec<ArchPathRule>>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

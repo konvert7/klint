@@ -32,6 +32,38 @@ pub(crate) fn resolve_files(
     Ok(files)
 }
 
+/// Every file and folder under the root, relative to it and sorted, so a
+/// folder comes before what it holds. Git-ignored paths, paths `include`
+/// excludes with `!`, and `.git` are left out.
+pub(crate) fn project_paths(
+    root: &Path,
+    include: &[String],
+    respect_gitignore: bool,
+) -> Vec<String> {
+    let excludes: Vec<&str> = include
+        .iter()
+        .filter_map(|pattern| pattern.strip_prefix('!'))
+        .collect();
+    let walk = Walk {
+        root,
+        include_pattern: ".",
+        excludes: &excludes,
+        respect_gitignore,
+        text_globs: &[],
+    };
+    let root = normalize_path(root);
+    let mut paths: Vec<String> = walk
+        .builder(&root)
+        .build()
+        .flatten()
+        .map(|entry| relative_path(&root, &normalize_path(entry.path())))
+        .filter(|rel| !rel.is_empty() && !is_excluded(rel, &excludes))
+        .collect();
+
+    paths.sort();
+    paths
+}
+
 /// Reads every file into a `Vec` positionally aligned with `files`, so the
 /// engine indexes contents rather than looking them up by path. Reads run
 /// across threads because they are independent and I/O-bound.
@@ -171,7 +203,9 @@ fn walkable(path: &Path) -> &Path {
 fn keeps_entry(path: &Path, is_dir: bool, base: &Path, root: &Path, excludes: &[String]) -> bool {
     let leads_to_base = base.starts_with(path) || path.starts_with(base);
 
-    leads_to_base && !(is_dir && is_excluded_dir(&relative_path(root, path), excludes))
+    let is_git = path.file_name().is_some_and(|name| name == ".git");
+
+    leads_to_base && !is_git && !(is_dir && is_excluded_dir(&relative_path(root, path), excludes))
 }
 
 fn is_excluded_dir(rel: &str, excludes: &[String]) -> bool {
