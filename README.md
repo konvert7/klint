@@ -1,4 +1,13 @@
-# klint
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/konvert7/klint/main/.github/assets/klint-wordmark-dark.svg" />
+    <img src="https://raw.githubusercontent.com/konvert7/klint/main/.github/assets/klint-wordmark-light.svg" alt="klint" height="36" />
+  </picture>
+</h1>
+
+[![CI](https://github.com/konvert7/klint/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/konvert7/klint/actions/workflows/ci.yml) [![npm version](https://img.shields.io/npm/v/@konvert7/klint)](https://www.npmjs.com/package/@konvert7/klint) [![npm downloads](https://img.shields.io/npm/dm/@konvert7/klint)](https://www.npmjs.com/package/@konvert7/klint) [![PyPI version](https://img.shields.io/pypi/v/klint)](https://pypi.org/project/klint/) [![crates.io version](https://img.shields.io/crates/v/klint-rs)](https://crates.io/crates/klint-rs) [![NuGet version](https://img.shields.io/nuget/v/Konvert7.Klint)](https://www.nuget.org/packages/Konvert7.Klint) [![License: MIT](https://img.shields.io/npm/l/@konvert7/klint)](https://www.npmjs.com/package/@konvert7/klint)
+
+[Website](https://www.konvert7.com/klint) · [Docs](https://www.konvert7.com/klint/docs) · [Changelog](https://github.com/konvert7/klint/releases)
 
 Architecture-as-Code linting for TypeScript, Python, Swift, Rust, and C# projects, in one native binary.
 
@@ -323,6 +332,8 @@ The rule ids in the output stay `sonar/…`, for example `sonar/prefer-at`.
 **v1 still works.** The flat map under `rules` (with `sonar/` prefixes) and `plugins: [sonar]` are still read. A v1 config gets one `klint/config` warning. `klint migrate` or `klint --fix` upgrades it in place and keeps comments, blank lines and key order. It refuses, naming the line, when it cannot do that safely: YAML anchors, aliases, tags, a flow-map `rules`, duplicate keys, or a config that mixes v1 and v2 keys. A mixed config is read as v2 and the v1 entries are ignored, with one warning. `no-date-equality` and `no-floating-promise` move to `rules.experimental`. A v1 config ignores them, so after the migration they run for the first time; `klint migrate` prints how many findings each one has.
 
 `arch` declares architecture constraints without writing a custom rule.
+
+The [klint docs](https://www.konvert7.com/klint/docs) have the full configuration and rule reference.
 
 `klint.config.json` is still supported for backwards compatibility.
 
