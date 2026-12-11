@@ -1082,7 +1082,7 @@ rules:
 
 | Increment | TypeScript / JavaScript | Python | Swift | Rust | C# |
 |---|---|---|---|---|---|
-| +1 plus nesting: `if` | `if` | `if` | `if`, `if let` | `if` |
+| +1 plus nesting: `if` | `if` | `if` | `if` | `if`, `if let` | `if` |
 | +1, no nesting: `else if` (its body is nested like the `if` body) | `else if` | `elif` | `else if` | `else if` | `else if` |
 | +1 plus nesting: ternary | `?:` | `x if c else y` | `?:` | — | `?:` |
 | +1 plus nesting: switch / match | `switch` | `match` | `switch` | `match` | `switch` statement, `switch` expression |
