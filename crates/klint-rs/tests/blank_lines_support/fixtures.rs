@@ -1,3 +1,4 @@
+use super::fixtures_cpp::*;
 use super::fixtures_cs::*;
 use super::fixtures_swift_rs::*;
 use super::fixtures_ts_py::*;
@@ -12,7 +13,7 @@ pub struct Lang {
     pub after_clean: &'static str,
 }
 
-pub const LANGS: [Lang; 5] = [
+pub const LANGS: [Lang; 6] = [
     Lang {
         file: "a.ts",
         before_report: TS_BEFORE_REPORT,
@@ -57,6 +58,15 @@ pub const LANGS: [Lang; 5] = [
         after_report: CS_AFTER_REPORT,
         after_lines: &[3, 8, 10, 13, 16, 21, 26],
         after_clean: CS_AFTER_CLEAN,
+    },
+    Lang {
+        file: "a.cpp",
+        before_report: CPP_BEFORE_REPORT,
+        before_lines: &[3, 5, 8, 11, 14, 17, 20, 22, 27],
+        before_clean: CPP_BEFORE_CLEAN,
+        after_report: CPP_AFTER_REPORT,
+        after_lines: &[4, 9, 11, 14, 17, 22, 27],
+        after_clean: CPP_AFTER_CLEAN,
     },
 ];
 
