@@ -27,7 +27,10 @@ pub(crate) fn score_node<'a>(
     language: SourceLanguage,
     scores: &mut Vec<FunctionScore<'a>>,
 ) -> ScoringContext<'a> {
-    walker::visit(node, context, complexity_grammar_for(language), scores)
+    match complexity_grammar_for(language) {
+        Some(grammar) => walker::visit(node, context, grammar, scores),
+        None => context,
+    }
 }
 
 pub(crate) fn sort_by_position(scores: &mut [FunctionScore<'_>]) {
@@ -39,7 +42,7 @@ pub(crate) fn sort_by_position(scores: &mut [FunctionScore<'_>]) {
 
 #[cfg(test)]
 fn score_functions<'a>(roots: &[Node<'a>], language: SourceLanguage) -> Vec<FunctionScore<'a>> {
-    let grammar = complexity_grammar_for(language);
+    let grammar = complexity_grammar_for(language).expect("a scored language");
     let mut scores = Vec::new();
 
     for root in roots {
@@ -51,10 +54,12 @@ fn score_functions<'a>(roots: &[Node<'a>], language: SourceLanguage) -> Vec<Func
 }
 
 pub(crate) fn function_name(function: Node<'_>, source: &[u8], language: SourceLanguage) -> String {
-    let grammar = complexity_grammar_for(language);
-    grammar
-        .declared_name(function, source)
-        .or_else(|| grammar.assigned_name(function, source))
+    complexity_grammar_for(language)
+        .and_then(|grammar| {
+            grammar
+                .declared_name(function, source)
+                .or_else(|| grammar.assigned_name(function, source))
+        })
         .unwrap_or_else(|| "<anonymous>".to_string())
 }
 
@@ -84,9 +89,7 @@ fn assigned_name_node(function: Node<'_>) -> Option<Node<'_>> {
 }
 
 pub(crate) fn is_scored_function(language: SourceLanguage, kind: &str) -> bool {
-    complexity_grammar_for(language)
-        .function_kinds()
-        .contains(&kind)
+    complexity_grammar_for(language).is_some_and(|grammar| grammar.function_kinds().contains(&kind))
 }
 
 #[cfg(test)]

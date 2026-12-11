@@ -76,6 +76,7 @@ pub(crate) fn scan_imports_from_tree(
         SourceLanguage::Rust => walk_rust_imports(root, source, &mut imports),
         SourceLanguage::CSharp => walk_csharp_imports(root, source, &mut imports),
         SourceLanguage::JavaScriptLike => walk_imports(root, source, &mut imports),
+        SourceLanguage::Cpp => {}
     }
 
     imports

@@ -1,3 +1,4 @@
+use super::cpp::Cpp;
 use super::csharp::CSharp;
 use super::javascript::JavaScript;
 use super::keyword::Keyword;
@@ -12,6 +13,7 @@ static PYTHON: Python = Python;
 static SWIFT: Swift = Swift;
 static RUST: Rust = Rust;
 static CSHARP: CSharp = CSharp;
+static CPP: Cpp = Cpp;
 
 pub(super) trait Grammar: Sync {
     fn containers(&self) -> &'static [&'static str];
@@ -48,6 +50,7 @@ pub(super) fn grammar_for(language: SourceLanguage) -> &'static dyn Grammar {
         SourceLanguage::Swift => &SWIFT,
         SourceLanguage::Rust => &RUST,
         SourceLanguage::CSharp => &CSHARP,
+        SourceLanguage::Cpp => &CPP,
     }
 }
 

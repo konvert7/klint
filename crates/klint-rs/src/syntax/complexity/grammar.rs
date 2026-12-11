@@ -56,13 +56,18 @@ pub(super) enum BooleanOperator {
     Nullish,
 }
 
-pub(super) fn complexity_grammar_for(language: SourceLanguage) -> &'static dyn ComplexityGrammar {
+/// The scoring model for a language, or `None` for C++, which has no
+/// cognitive-complexity model yet.
+pub(super) fn complexity_grammar_for(
+    language: SourceLanguage,
+) -> Option<&'static dyn ComplexityGrammar> {
     match language {
-        SourceLanguage::JavaScriptLike => &JAVASCRIPT,
-        SourceLanguage::Python => &PYTHON,
-        SourceLanguage::Swift => &SWIFT,
-        SourceLanguage::Rust => &RUST,
-        SourceLanguage::CSharp => &CSHARP,
+        SourceLanguage::JavaScriptLike => Some(&JAVASCRIPT),
+        SourceLanguage::Python => Some(&PYTHON),
+        SourceLanguage::Swift => Some(&SWIFT),
+        SourceLanguage::Rust => Some(&RUST),
+        SourceLanguage::CSharp => Some(&CSHARP),
+        SourceLanguage::Cpp => None,
     }
 }
 

@@ -37,7 +37,9 @@ pub(crate) fn polynomial_findings(
     language: SourceLanguage,
     settings: PolynomialSettings,
 ) -> Vec<PolynomialFinding> {
-    let grammar = grammar_for(language);
+    let Some(grammar) = grammar_for(language) else {
+        return Vec::new();
+    };
     let mut walk = Walk {
         grammar,
         source,
@@ -52,13 +54,15 @@ pub(crate) fn polynomial_findings(
     walk.findings
 }
 
-fn grammar_for(language: SourceLanguage) -> &'static dyn PolynomialGrammar {
+/// The loop model for a language, or `None` for C++, which has none yet.
+fn grammar_for(language: SourceLanguage) -> Option<&'static dyn PolynomialGrammar> {
     match language {
-        SourceLanguage::JavaScriptLike => &JAVASCRIPT,
-        SourceLanguage::Python => &PYTHON,
-        SourceLanguage::Rust => &RUST,
-        SourceLanguage::CSharp => &CSHARP,
-        SourceLanguage::Swift => &SWIFT,
+        SourceLanguage::JavaScriptLike => Some(&JAVASCRIPT),
+        SourceLanguage::Python => Some(&PYTHON),
+        SourceLanguage::Rust => Some(&RUST),
+        SourceLanguage::CSharp => Some(&CSHARP),
+        SourceLanguage::Swift => Some(&SWIFT),
+        SourceLanguage::Cpp => None,
     }
 }
 
