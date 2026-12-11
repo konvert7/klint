@@ -696,8 +696,8 @@ klint scans TypeScript/JavaScript (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`,
 | `arch.imports` — re-exports | ✅ `export … from` | — | ✅ `@_exported import` | ✅ `pub use` | — | — |
 | `arch.imports` — multi-target | — | ✅ `import a, b` | — | ✅ `use a::{b, c}` | — | — |
 | `type-only: allow` | ✅ `import type` | ✅ `if TYPE_CHECKING:` | — | — | — | — |
-| Path aliases | ✅ `tsconfig.json` `paths` | — | — | — | — | ✗ `-I` include directories ² |
-| Module resolution | relative paths + alias chains | relative, absolute, and PEP 420 namespace packages | module name against project dirs and file stems | `crate::`/`self::`/`super::` against the directory tree | `using` namespace against project namespace declarations | quoted `#include` against the including file's directory |
+| Path aliases | ✅ `tsconfig.json` `paths` | — | — | — | — | ✅ `arch.includeDirs`, the `-I` order |
+| Module resolution | relative paths + alias chains | relative, absolute, and PEP 420 namespace packages | module name against project dirs and file stems | `crate::`/`self::`/`super::` against the directory tree | `using` namespace against project namespace declarations | quoted `#include` next to the including file, then `arch.includeDirs`; `<system>` only `arch.includeDirs` |
 | `deny-packages` | ✅ `/` segments | ✅ `.` segments | ✅ `.` segments, module granularity | ✅ `::` segments | ✅ `.` segments | ✅ `/` segments of the include path |
 | `arch.forbidden` / `singleton` — `pattern` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `arch.forbidden` / `singleton` — `jsx-element` | ✅ | — | — | — | — | — |
@@ -708,8 +708,6 @@ klint scans TypeScript/JavaScript (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`,
 **✅** supported · **—** the language has no equivalent construct · **✗** not supported yet
 
 ¹ except `blank-line-before-control-flow` and `blank-line-after-block`, which run on all six languages.
-
-² klint does not read the build's include path yet, so a quoted include found only through `-I` directories, and every `<system>` include, stays unresolved: `deny`/`allow` never guess where it points, and `deny-packages` still matches it.
 
 A dash is not a gap. Swift has no dynamic import expression, no `import type`, and one module per declaration; Rust has no dynamic import and no type-only import; C# has no dynamic `using`, no type-only import, and one namespace per `using`; C++ has no dynamic include, no re-export and no type-only include. Those rows can never be filled. The `✗` rows are real limits: the rule set and custom rules are written against the TypeScript AST, and type-aware rules need a type checker that only the TS engine has. The one exception is the pair of blank-line rules, which read each language's own syntax tree and so run on all six.
 
@@ -914,9 +912,11 @@ include: ["src"]
 rules: {}
 
 arch:
+  includeDirs: ["include", "third_party"]   # the compiler's -I flags, in order
+
   layers:
-    ui: ["src/ui/**"]
-    data: ["src/data/**"]
+    ui: ["src/ui/**", "include/ui/**"]
+    data: ["src/data/**", "include/data/**"]
 
   imports:
     - from: ui
@@ -936,13 +936,17 @@ arch:
 inside `#if` branches and namespaces, so an include in a comment or a string is
 never an import. An include whose path is a macro names no file and is skipped.
 
-A quoted include resolves to the including file's own directory when the header
-is there, which is where the compiler looks first, so `deny`/`allow` see it
-exactly. klint does not read the build's include path, so a header found only
-through `-I` directories and every `<system>` include stay unresolved rather than
-guessed. `deny-packages` matches the include path in either form on `/`
-segments: `boost` denies `<boost/asio.hpp>` and an unresolved
-`"boost/json.hpp"`, but never `<boostrap.h>`.
+Includes resolve the way the compiler finds them. A quoted include tries the
+including file's own directory, then each directory in `includeDirs`; a
+`<system>` include tries only `includeDirs`. The first directory that holds the
+header wins, and `deny`/`allow` check that file. A header found in none of them,
+such as `<vector>`, stays unresolved rather than guessed. List the directories
+your build passes with `-I`, in the same order; klint does not read
+`compile_commands.json` or CMake.
+
+`deny-packages` matches the include path in either form on `/` segments, whether
+or not it resolves: `boost` denies `<boost/asio.hpp>` even when `third_party`
+holds a vendored copy, and `"boost/json.hpp"`, but never `<boostrap.h>`.
 
 Comment budgets count `//` and `/* */`; Doxygen's `///`, `//!`, `/** */` and
 `/*! */` are doc-comments. `.h` files are read as C++; `.c` files are not

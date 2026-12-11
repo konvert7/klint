@@ -1,3 +1,4 @@
+use super::cpp_includes::IncludeDirs;
 use crate::files::{
     is_cpp_source, is_csharp_source, is_python_source, is_rust_source, is_swift_source,
     normalize_path,
@@ -156,16 +157,18 @@ pub(super) struct ResolveContext {
     swift_modules: BTreeMap<String, PathBuf>,
     rust_crate_roots: BTreeSet<PathBuf>,
     csharp: CSharpContext,
+    include_dirs: IncludeDirs,
 }
 
 impl ResolveContext {
-    pub(super) fn build(root: &Path, files: &[PathBuf]) -> Self {
+    pub(super) fn build(root: &Path, files: &[PathBuf], include_dirs: &[String]) -> Self {
         Self {
             aliases: load_path_aliases(root),
             python: PythonContext::index(root, files),
             swift_modules: index_swift_modules(root, files),
             rust_crate_roots: index_rust_crate_roots(files),
             csharp: CSharpContext::index(files),
+            include_dirs: IncludeDirs::new(root, include_dirs),
         }
     }
 }
@@ -177,7 +180,7 @@ pub(super) fn resolve_import(
     context: &ResolveContext,
 ) -> Option<PathBuf> {
     if is_cpp_source(file) {
-        return resolve_cpp_include(file, specifier);
+        return context.include_dirs.resolve(file, specifier);
     }
 
     if !is_bare_specifier(specifier) {
@@ -191,20 +194,6 @@ pub(super) fn resolve_import(
         .or_else(|| resolve_swift_module(specifier, &context.swift_modules))
         .or_else(|| resolve_rust_module(specifier, file, &context.rust_crate_roots))
         .or_else(|| resolve_csharp_namespace(specifier, file, &context.csharp))
-}
-
-/// A quoted include resolves to the including file's own directory when the
-/// header is there, which is where the compiler looks first. Anything else —
-/// a `<system>` include, or a quoted one found through `-I` directories —
-/// depends on the build's include path, so it stays unresolved rather than
-/// guessed.
-fn resolve_cpp_include(file: &Path, specifier: &str) -> Option<PathBuf> {
-    if specifier.starts_with('<') {
-        return None;
-    }
-
-    let header = normalize_path(&file.parent()?.join(specifier));
-    header.is_file().then_some(header)
 }
 
 /// The `src` directory of every crate the scan found, keyed off the crate root

@@ -174,14 +174,12 @@ fn a_quoted_include_missing_where_it_points_stays_unresolved() {
     assert_eq!(reported, Vec::new());
 }
 
-#[cfg(unix)]
 #[test]
 fn a_system_include_never_resolves_next_to_the_file() {
     let view = "#include <store.h>\nint view();\n";
     let files = [
         ("src/data/view.cpp", view),
         ("src/data/store.h", "int store();\n"),
-        ("src/data/<store.h>", "int odd();\n"),
     ];
     let config = "rules: {}\narch:\n  layers:\n    data: [\"src/data/**\"]\n  imports:\n    - from: data\n      deny: data\n      message: \"no\"\n";
 
@@ -204,4 +202,106 @@ fn deny_packages_matches_the_include_path_in_either_form() {
             found("src/a.cpp", 2, "arch/imports"),
         ]
     );
+}
+
+fn ui_denies_data_with(include_dirs: &str) -> String {
+    UI_DENIES_DATA.replace(
+        "arch:\n",
+        &format!("arch:\n  includeDirs: {include_dirs}\n"),
+    )
+}
+
+#[test]
+fn include_dirs_resolve_quoted_and_system_includes() {
+    let view = "#include \"data/store.h\"\n#include <data/cache.h>\nint view();\n";
+    let files = [
+        ("src/ui/view.cpp", view),
+        ("src/data/store.h", "int store();\n"),
+        ("src/data/cache.h", "int cache();\n"),
+    ];
+
+    let reported = findings(
+        "cpp-include-dirs",
+        &ui_denies_data_with("[\"src\"]"),
+        &files,
+    );
+
+    assert_eq!(
+        reported,
+        vec![
+            found("src/ui/view.cpp", 1, "arch/imports"),
+            found("src/ui/view.cpp", 2, "arch/imports"),
+        ]
+    );
+}
+
+#[test]
+fn the_first_include_dir_holding_the_header_wins() {
+    let view = "#include <data/store.h>\nint view();\n";
+    let files = [
+        ("src/ui/view.cpp", view),
+        ("src/ui/gen/data/store.h", "int generated();\n"),
+        ("src/data/store.h", "int store();\n"),
+    ];
+
+    let first_allowed = findings(
+        "cpp-include-order-a",
+        &ui_denies_data_with("[\"src/ui/gen\", \"src\"]"),
+        &files,
+    );
+    let first_denied = findings(
+        "cpp-include-order-b",
+        &ui_denies_data_with("[\"src\", \"src/ui/gen\"]"),
+        &files,
+    );
+
+    assert_eq!(first_allowed, Vec::new());
+    assert_eq!(
+        first_denied,
+        vec![found("src/ui/view.cpp", 1, "arch/imports")]
+    );
+}
+
+#[test]
+fn a_quoted_include_prefers_the_including_files_directory() {
+    let view = "#include \"store.h\"\nint view();\n";
+    let files = [
+        ("src/ui/view.cpp", view),
+        ("src/ui/store.h", "int local();\n"),
+        ("src/data/store.h", "int store();\n"),
+    ];
+
+    let reported = findings(
+        "cpp-include-own-dir",
+        &ui_denies_data_with("[\"src/data\"]"),
+        &files,
+    );
+
+    assert_eq!(reported, Vec::new());
+}
+
+#[test]
+fn deny_packages_still_applies_to_a_vendored_copy_an_include_dir_finds() {
+    let config = "rules: {}\narch:\n  includeDirs: [\"third_party\"]\n  imports:\n    - from: [\"src/**\"]\n      deny-packages: [boost]\n      message: \"No Boost\"\n";
+    let files = [
+        ("src/a.cpp", "#include <boost/asio.hpp>\n"),
+        ("third_party/boost/asio.hpp", "int asio();\n"),
+    ];
+
+    let reported = findings("cpp-include-vendored", config, &files);
+
+    assert_eq!(reported, vec![found("src/a.cpp", 1, "arch/imports")]);
+}
+
+#[test]
+fn outside_cpp_a_resolved_project_module_is_not_a_denied_package() {
+    let config = "rules: {}\narch:\n  imports:\n    - from: [\"src/**\"]\n      deny-packages: [helpers]\n      message: \"No helpers package\"\n";
+    let files = [
+        ("src/app.py", "import helpers\n"),
+        ("src/helpers.py", "def f():\n    pass\n"),
+    ];
+
+    let reported = findings("cpp-contrast-python", config, &files);
+
+    assert_eq!(reported, Vec::new());
 }

@@ -1,5 +1,6 @@
 mod comments;
 mod contradictions;
+mod cpp_includes;
 pub(crate) use contradictions::Reach;
 mod imports;
 mod keys;
@@ -76,6 +77,12 @@ pub(crate) struct ArchConfig {
         description = "Path rules: files and folders that must exist, or must not. They look at the file tree, not at file contents."
     )]
     paths: Option<Vec<ArchPathRule>>,
+    #[serde(rename = "includeDirs")]
+    #[schemars(
+        description = "C++ include directories, relative to klint.yaml, in the order the compiler searches them (its `-I` flags). A quoted `#include` is looked up next to the including file first, then here; a `<system>` include only here. A header found in none of them stays unresolved, so `deny`/`allow` never guess where it points.",
+        extend("examples" = ["arch:\n  includeDirs: [\"include\", \"src\"]"])
+    )]
+    include_dirs: Option<Vec<String>>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -102,7 +109,7 @@ struct ArchImportRule {
     allow: Option<StringOrVec>,
     #[serde(rename = "deny-packages")]
     #[schemars(
-        description = "Package specifier(s) the source is not allowed to import — npm packages, `node:` builtins, Python pip packages and stdlib modules, Swift system frameworks, external Rust crates, C# namespaces or NuGet packages, and C++ include paths, which `deny`/`allow` cannot reach because they never resolve to a project file. Matching is per segment: `/` in TypeScript/JavaScript, so `next` also covers `next/headers` while `nextra` is unaffected, and in C++ include paths, so `boost` covers `<boost/asio.hpp>` and an unresolved `\"boost/json.hpp\"`; `.` in Python, Swift, and C#, so `os` also covers `os.path` while `oscrypto` is unaffected; and `::` in Rust, so `tokio` also covers `tokio::sync::Mutex` while `tokio_util` is unaffected. Python, Swift, Rust, C# and C++ sources are checked by the Rust engine."
+        description = "Package specifier(s) the source is not allowed to import — npm packages, `node:` builtins, Python pip packages and stdlib modules, Swift system frameworks, external Rust crates, C# namespaces or NuGet packages, and C++ include paths, which `deny`/`allow` cannot reach because they never resolve to a project file. Matching is per segment: `/` in TypeScript/JavaScript, so `next` also covers `next/headers` while `nextra` is unaffected, and in C++ include paths, so `boost` covers `<boost/asio.hpp>` and `\"boost/json.hpp\"`, even when `includeDirs` resolves them to a vendored copy; `.` in Python, Swift, and C#, so `os` also covers `os.path` while `oscrypto` is unaffected; and `::` in Rust, so `tokio` also covers `tokio::sync::Mutex` while `tokio_util` is unaffected. Python, Swift, Rust, C# and C++ sources are checked by the Rust engine."
     )]
     deny_packages: Option<StringOrVec>,
     #[serde(rename = "type-only")]
@@ -336,7 +343,11 @@ impl ArchPlan {
             density: plan_density_passes(arch, files, root),
             block: plan_block_passes(arch, files, root),
             keys: plan_key_passes(arch, files, root),
-            resolve: ResolveContext::build(root, files),
+            resolve: ResolveContext::build(
+                root,
+                files,
+                arch.include_dirs.as_deref().unwrap_or_default(),
+            ),
         }
     }
 
