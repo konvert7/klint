@@ -46,6 +46,16 @@ Add a script:
 
 Then create `klint.yaml` in your project root.
 
+### Canary builds
+
+Every push to the `canary` branch releases a prerelease such as `1.15.0-canary.1` on [GitHub Releases](https://github.com/konvert7/klint/releases) only, with the native archives for each platform attached. npm, PyPI, crates.io, NuGet, Homebrew and the VS Code extension keep the latest stable release. To try one, download the archive for your platform and put the `klint` binary on your `PATH`:
+
+```sh
+gh release download v1.15.0-canary.1 --repo konvert7/klint --pattern 'klint-*-linux-x64.tar.gz'
+tar -xzf klint-1.15.0-canary.1-linux-x64.tar.gz
+./klint-1.15.0-canary.1-linux-x64/klint --version
+```
+
 ## Quickstart
 
 ```yaml

@@ -4,13 +4,17 @@ on:
   pull_request:
     branches:
       - main
+      # 2026-12-11: canary is a release branch (GitHub prereleases), so PRs into it get CI too
+      - canary
   push:
     branches:
       - main
+      - canary
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # 2026-12-11: never cancel a release run on a release branch midway (main or canary)
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/canary' }}
 
 jobs:
   test:
@@ -151,7 +155,8 @@ jobs:
     name: native (${{ matrix.package }})
     # Cross-platform release artifacts feed the release job; the test matrix
     # already release-builds and smokes native packaging per-OS on PRs.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # 2026-12-11: canary builds them too, so the release job's needs stay the same on both branches
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/canary')
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -246,7 +251,7 @@ jobs:
 
   release:
     needs: [test, test-musl, native]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/canary')
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -317,11 +322,20 @@ jobs:
           path: npm/native/win32-x64/bin
 
       - name: Authenticate with crates.io
+        if: github.ref == 'refs/heads/main'
         id: crates-auth
         uses: rust-lang/crates-io-auth-action@v1
 
       - name: Release
+        if: github.ref == 'refs/heads/main'
         run: bunx semantic-release
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           CARGO_REGISTRY_TOKEN: ${{ steps.crates-auth.outputs.token }}
+
+      # 2026-12-11: canary releases go to GitHub only (tag + prerelease), so these CLI plugins replace .releaserc.json's: no npm, crates.io, CHANGELOG or release commit
+      - name: Release canary
+        if: github.ref == 'refs/heads/canary'
+        run: bunx semantic-release --plugins @semantic-release/commit-analyzer @semantic-release/release-notes-generator @semantic-release/github
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
