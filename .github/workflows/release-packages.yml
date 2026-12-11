@@ -52,6 +52,7 @@ jobs:
       publish-nuget: ${{ steps.release.outputs.publish-nuget }}
       publish-release: ${{ steps.release.outputs.publish-release }}
       publish-vscode: ${{ steps.release.outputs.publish-vscode }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
       python-environment: ${{ steps.release.outputs.python-environment }}
       python-package: ${{ steps.release.outputs.python-package }}
       python-repository: ${{ steps.release.outputs.python-repository }}
@@ -65,6 +66,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
           INPUT_PUBLISH_BREW: ${{ inputs.publish-brew }}
           INPUT_PUBLISH_NUGET: ${{ inputs.publish-nuget }}
           INPUT_PUBLISH_RELEASE: ${{ inputs.publish-release }}
@@ -72,7 +74,17 @@ jobs:
           INPUT_PYTHON_REPOSITORY: ${{ inputs.python-repository }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "$EVENT_NAME" == "release" ]]; then
+          prerelease="false"
+          # 2026-12-11: a GitHub prerelease (canary) only gets its native archives; no Brew, NuGet, VS Code or PyPI
+          if [[ "$EVENT_NAME" == "release" && "$RELEASE_PRERELEASE" == "true" ]]; then
+            version="$RELEASE_TAG"
+            prerelease="true"
+            publish_brew="false"
+            publish_nuget="false"
+            publish_release="true"
+            publish_vscode="false"
+            python_repository="none"
+          elif [[ "$EVENT_NAME" == "release" ]]; then
             version="$RELEASE_TAG"
             publish_brew="true"
             publish_nuget="true"
@@ -124,6 +136,7 @@ jobs:
             echo "publish-nuget=$publish_nuget"
             echo "publish-release=$publish_release"
             echo "publish-vscode=$publish_vscode"
+            echo "prerelease=$prerelease"
             echo "python-environment=$python_environment"
             echo "python-package=$python_package"
             echo "python-repository=$python_repository"
@@ -136,6 +149,7 @@ jobs:
             echo ""
             echo "- Version: \`$version\`"
             echo "- Tag: \`$tag\`"
+            echo "- Prerelease: \`$prerelease\`"
             echo "- Publish release: \`$publish_release\`"
             echo "- Publish Brew: \`$publish_brew\`"
             echo "- Publish NuGet: \`$publish_nuget\`"
@@ -503,6 +517,8 @@ jobs:
   vscode:
     name: vscode extension package and publish
     needs: metadata
+    # 2026-12-11: canary prereleases ship on GitHub only, and a VS Code version can't carry -canary.N
+    if: needs.metadata.outputs.prerelease != 'true'
     runs-on: ubuntu-latest
     permissions:
       id-token: write # OIDC token for Visual Studio Marketplace and Open VSX trusted publishing
