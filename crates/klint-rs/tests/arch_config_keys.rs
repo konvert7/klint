@@ -282,3 +282,14 @@ fn a_selector_under_a_star_means_every_match_so_a_missing_entry_is_fine() {
         vec![found("c.yml", 5, Some(9), "arch/required")]
     );
 }
+
+#[test]
+fn a_bracket_inside_a_selector_value_stays_in_the_value() {
+    let arch = "  required:\n    - {key: \"hosts[name=a[1]].port\", pattern: \"5432\", in: \"*.yml\", message: \"Postgres port\"}\n";
+    let config = "hosts:\n  - name: a[1]\n    port: 3306\n";
+
+    assert_eq!(
+        findings("keys-select-bracket", arch, &[("c.yml", config)]),
+        vec![found("c.yml", 3, Some(5), "arch/required")]
+    );
+}

@@ -53,7 +53,7 @@ fn split_key(key: &str) -> Vec<String> {
                 in_selector = true;
                 segment.push(character);
             }
-            ']' if in_selector => {
+            ']' => {
                 in_selector = false;
                 segment.push(character);
             }
