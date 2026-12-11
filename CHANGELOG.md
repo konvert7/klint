@@ -1,3 +1,10 @@
+## [1.15.1](https://github.com/konvert7/klint/compare/v1.15.0...v1.15.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **release:** retry npm publish on transient registry errors ([1d83c72](https://github.com/konvert7/klint/commit/1d83c729cd08cf9d11b9284d15450b71bb181868))
+
 # [1.15.0](https://github.com/konvert7/klint/compare/v1.14.1...v1.15.0) (2026-12-11)
 
 
