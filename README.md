@@ -215,7 +215,7 @@ Run on a terminal without `--agents`, `--symlink`, or `--copy`, it asks which ag
 
 By default the skill lives in exactly one place and every other agent directory points at it:
 
-```
+```text
 .agents/skills/klint-rules/         real skill + .klint-skill.json receipt
 .claude/skills/klint-rules  ->      ../../.agents/skills/klint-rules
 .cursor/skills/klint-rules  ->      ../../.agents/skills/klint-rules
@@ -229,7 +229,7 @@ Pass `--copy` instead to give every agent directory its own independent copy and
 
 Each installed skill carries a `.klint-skill.json` receipt recording the klint version and the SHA-256 of the skill it came from. Every later run compares that hash against the skill the installed klint ships:
 
-```
+```text
 .agents/skills/klint-rules/SKILL.md:1  warn  klint/skill-stale
   this klint-rules skill was installed from klint 0.32.0 and no longer matches klint 0.33.0 — reinstall it with: klint install-skill
 ```
@@ -238,7 +238,7 @@ In the shared layout this fires once, not once per symlink. Hand-copied or edite
 
 Earlier versions symlinked into `node_modules/@konvert7/klint`, which breaks the moment dependencies are reinstalled. klint now reports those:
 
-```
+```text
 .claude/skills/klint-rules:1  warn  klint/skill-legacy-link
   this skill is a symlink into node_modules (../../node_modules/@konvert7/klint/skill/klint-rules), which breaks as soon as dependencies are reinstalled — run: klint install-skill
 ```
@@ -249,7 +249,7 @@ Running `klint install-skill` replaces those links with the shared layout, inclu
 
 Every lint run is recorded in `.klint/stats.json` next to your config. `klint stats` prints the totals:
 
-```
+```text
 klint stats (.klint/stats.json)
 
   runs                 42  (hook 30, direct 12)
@@ -617,10 +617,15 @@ arch:
 ```
 
 - `key` is a dotted path, or a list of them. Within a segment `*` matches any text (`*Dependencies`), `**` matches one or more segments (`overrides.**`), and list items are numbered from 0 (`jobs.*.steps.0.uses`). In a list, an entry starting with `!` excludes the keys it matches. A key name that itself contains a dot cannot be written. TOML tables, dotted keys and `[[array]]` tables give the same paths as the nested form.
+
 - `pattern` is the value to match. A literal must equal the value's text exactly (`true`, `2024`); `re:` searches with a regular expression. Quotes around strings are not part of the value.
+
 - `forbidden` with `key` reports each key whose value matches `pattern`. Without `pattern`, it reports the key itself.
+
 - `required` without a wildcard reports a missing key on line 1 of the file, and the key if its value does not match `pattern`. A parent counts as present when it has children, so `dependencies` is found through `[dependencies.serde]`.
+
 - A selector picks list entries by a sibling value instead of their position: `env[name=DB_ENDPOINT].value_from` is the `value_from` of every `env` entry whose `name` is exactly `DB_ENDPOINT`, wherever it sits in the list. With `required` and no wildcard, a file with no such entry, or an entry without the key, is reported on line 1, and a wrong value at its key. A dot inside the brackets belongs to the value (`hosts[name=db.internal].port`).
+
 - `required` with a wildcard means "every match": each matching key that has a value must match `pattern`, and a file with no match is fine. This pins every dependency in every `package.json` to an exact version, except packages stamped at release:
 
   ```yaml
@@ -630,7 +635,9 @@ arch:
       in: "**/package.json"
       message: "Pin exact versions"
   ```
+
 - The report points at the key's line and column. A file that does not parse is skipped.
+
 - In a Markdown file, the keys are those of its YAML frontmatter: the block between a `---` first line and the next `---` (or `...`) line. A file without frontmatter has no keys, so `required` reports each key missing on line 1:
 
   ```yaml
@@ -638,13 +645,16 @@ arch:
     - {key: name, in: "skills/**/SKILL.md", message: "Name the skill"}
     - {key: status, pattern: "re:^(draft|published)$", in: "docs/adr/*.md", message: "Set the ADR status"}
   ```
+
 - `required` with only `pattern` (no `key`) requires text: every file in scope must have a line that matches, in any text file the `in:` glob names. A file without one is reported on line 1. This requires a section in every `AGENTS.md`:
 
   ```yaml
   required:
     - {pattern: "re:^## Testing$", in: "**/AGENTS.md", message: "Say how to test"}
   ```
+
   The match is per line and does not know Markdown, so a heading inside a code fence counts too.
+
 - The file type comes from the extension: `.json`, `.jsonc`, `.yaml`, `.yml`, `.toml`, and `.md`/`.markdown` for frontmatter. The `in:` glob must name the files, as for any config file (see above).
 
 ### Comment Budgets
@@ -1086,7 +1096,7 @@ rules:
 
 | Increment | TypeScript / JavaScript | Python | Swift | Rust | C# |
 |---|---|---|---|---|---|
-| +1 plus nesting: `if` | `if` | `if` | `if`, `if let` | `if` |
+| +1 plus nesting: `if` | `if` | `if` | `if` | `if`, `if let` | `if` |
 | +1, no nesting: `else if` (its body is nested like the `if` body) | `else if` | `elif` | `else if` | `else if` | `else if` |
 | +1 plus nesting: ternary | `?:` | `x if c else y` | `?:` | — | `?:` |
 | +1 plus nesting: switch / match | `switch` | `match` | `switch` | `match` | `switch` statement, `switch` expression |

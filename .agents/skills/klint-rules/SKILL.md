@@ -37,6 +37,7 @@ The v1 format (a flat `rules` map with `sonar/` prefixes, and `plugins: [sonar]`
 1. **Understand the constraint** — if scope is ambiguous, ask: which files/layers are involved? should it block or warn? are there legitimate exceptions?
 
 2. **Grep first** — verify the pattern exists and count current occurrences before touching `klint.yaml`:
+
    ```sh
    grep -rn "the-pattern" src/ --include="*.ts"
    ```
@@ -62,10 +63,12 @@ The v1 format (a flat `rules` map with `sonar/` prefixes, and `plugins: [sonar]`
 5. **Write the stanza** in `klint.yaml` under the correct `arch:` section.
 
 6. **Verify zero new violations on the current codebase:**
+
    ```sh
    npx klint               # npm
    klint                   # PyPI, NuGet, Homebrew
    ```
+
    If new violations appear on existing code, fix them first or adjust the rule scope — then land the rule.
 
 7. **Write a break test** — prove the rule fires on a deliberate violation, and doesn't fire on clean code. Run the test suite to confirm.
@@ -88,6 +91,7 @@ Inside a git repository klint skips every file git ignores (`.gitignore` at ever
 ## Primitive reference
 
 ### Layers
+
 ```yaml
 arch:
   layers:
@@ -97,6 +101,7 @@ arch:
 ```
 
 ### Import boundaries
+
 ```yaml
 arch:
   imports:
@@ -451,6 +456,7 @@ rules:
 | `{max: M, severity: off}` | `off` |
 | `{severity: S}` (no `max`) | `{S: <default>}`, i.e. `{error: 15}` / `{warn: 50}`; `off` → `off` |
 | `include`, `skipBlankLines` | kept unchanged in the same object |
+
 - There is no `--fix`: split the function. A nested function's lines count toward its parent, and it
   is also reported on its own. Getters and setters are not checked. Files with a syntax error are
   skipped.
@@ -488,6 +494,7 @@ rules:
 ## Output format
 
 After adding or modifying a rule, report:
+
 - The YAML stanza added
 - The grep evidence that confirmed the pattern is real
 - The test written and its result
