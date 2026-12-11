@@ -41,7 +41,7 @@ fn is_length_kind(language: SourceLanguage, kind: &str) -> bool {
                 | "lambda_expression"
                 | "anonymous_method_expression"
         ),
-        SourceLanguage::Cpp => false,
+        SourceLanguage::Cpp => matches!(kind, "function_definition" | "lambda_expression"),
     }
 }
 
