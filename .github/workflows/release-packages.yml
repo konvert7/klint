@@ -75,8 +75,8 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           prerelease="false"
-          # 2026-12-11: a GitHub prerelease (canary) only gets its native archives; no Brew, NuGet, VS Code or PyPI
-          if [[ "$EVENT_NAME" == "release" && "$RELEASE_PRERELEASE" == "true" ]]; then
+          # 2026-12-11: a prerelease (flagged, or a -suffix tag like -canary.1) only gets its native archives; no Brew, NuGet, VS Code or PyPI
+          if [[ "$EVENT_NAME" == "release" && ( "$RELEASE_PRERELEASE" == "true" || "$RELEASE_TAG" == *-* ) ]]; then
             version="$RELEASE_TAG"
             prerelease="true"
             publish_brew="false"
