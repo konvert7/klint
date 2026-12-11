@@ -234,3 +234,54 @@ fn a_stale_schema_alone_warns_on_its_own_line_without_failing() {
         )]
     );
 }
+
+const PRIMITIVE_IMPORTS_NOTHING: &str = "include: [\"src\"]\nrules: {}\narch:\n  imports:\n    - from: [\"src/primitive.rs\"]\n      allow: []\n      message: \"primitive imports nothing from the crate\"\n";
+
+#[test]
+fn rust_imports_of_crate_root_items_resolve_to_the_crate_root() {
+    let run = lint(
+        PRIMITIVE_IMPORTS_NOTHING,
+        &[
+            (
+                "src/lib.rs",
+                "mod helper;\nmod primitive;\npub fn handle() {}\npub const PROTOCOL: u32 = 1;\npub mod inline { pub fn x() {} }\n",
+            ),
+            ("src/helper.rs", "pub fn help() {}\n"),
+            (
+                "src/primitive.rs",
+                "use crate::handle;\nuse super::PROTOCOL;\nuse crate::{handle as h};\nuse crate::inline::x;\nuse crate::helper::help;\nuse std::fmt;\n",
+            ),
+        ],
+    );
+
+    assert_import_errors(&run, "src/primitive.rs", &[1, 2, 3, 4, 5]);
+}
+
+#[test]
+fn rust_a_binary_crate_root_is_main_rs() {
+    let run = lint(
+        PRIMITIVE_IMPORTS_NOTHING,
+        &[
+            ("src/main.rs", "mod primitive;\nfn run() {}\nfn main() {}\n"),
+            ("src/primitive.rs", "use crate::run;\n"),
+        ],
+    );
+
+    assert_import_errors(&run, "src/primitive.rs", &[1]);
+}
+
+#[test]
+fn rust_a_crate_root_using_its_own_items_does_not_import_itself() {
+    let run = lint(
+        "include: [\"src\"]\nrules: {}\narch:\n  imports:\n    - from: [\"src/lib.rs\"]\n      allow: []\n      message: \"the root imports nothing\"\n",
+        &[
+            (
+                "src/lib.rs",
+                "mod helper;\npub const LIMIT: u32 = 1;\nuse self::helper::help;\nuse self::LIMIT as L;\nuse crate::LIMIT as M;\n",
+            ),
+            ("src/helper.rs", "pub fn help() {}\n"),
+        ],
+    );
+
+    assert_import_errors(&run, "src/lib.rs", &[3]);
+}

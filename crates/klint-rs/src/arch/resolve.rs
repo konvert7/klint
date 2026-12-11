@@ -248,19 +248,26 @@ fn resolve_rust_module(
         rest.remove(0);
     }
 
-    rust_module_file(&base, &rest)
+    rust_module_file(&base, &rest).filter(|module| *module != normalize_path(file))
 }
 
 /// Probes the longest prefix first, because a `use` path usually ends in an
 /// item rather than a module — `crate::syntax::architecture::scan_imports`
-/// resolves to `syntax/architecture.rs`, not to a `scan_imports` module.
+/// resolves to `syntax/architecture.rs`, not to a `scan_imports` module. An
+/// item of the crate root itself resolves to `lib.rs`, or `main.rs` for a
+/// binary crate.
 fn rust_module_file(base: &Path, segments: &[&str]) -> Option<PathBuf> {
     for depth in (0..=segments.len()).rev() {
         let candidate = segments[..depth]
             .iter()
             .fold(base.to_path_buf(), |path, segment| path.join(segment));
+        let crate_roots =
+            (depth == 0).then(|| [candidate.join("lib.rs"), candidate.join("main.rs")]);
 
-        for module in [candidate.with_extension("rs"), candidate.join("mod.rs")] {
+        for module in [candidate.with_extension("rs"), candidate.join("mod.rs")]
+            .into_iter()
+            .chain(crate_roots.into_iter().flatten())
+        {
             if module.is_file() {
                 return Some(normalize_path(&module));
             }

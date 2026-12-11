@@ -843,7 +843,10 @@ Paths starting with `crate::`, `self::`, or `super::` resolve against the
 directory tree by convention: klint walks down from the crate's `src` directory
 (the one holding `lib.rs` or `main.rs`), probing `foo.rs` then `foo/mod.rs` at
 each step and keeping the longest prefix that lands on a real file. Everything
-after that prefix is treated as an item inside the module. External crates have
+after that prefix is treated as an item inside the module. A path with no
+module file, such as `crate::handle` for a function in the crate root or an
+inline `mod x { }`, lands on the crate root: `lib.rs`, or `main.rs` for a binary
+crate. A file's paths to its own items are not imports. External crates have
 no file to resolve to and are ignored by `deny`/`allow`, which is what
 `deny-packages` is for — it matches on `::` segments, so `tokio` denies
 `tokio::sync::Mutex` but never `tokio_util`. This is architecture enforcement,
