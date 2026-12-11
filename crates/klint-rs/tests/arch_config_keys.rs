@@ -179,3 +179,117 @@ fn a_key_pass_checks_only_the_files_its_in_glob_names() {
         Vec::<Finding>::new()
     );
 }
+
+const DB_ENDPOINT: &str = "  required:\n    - {key: \"apps.my_app.env[name=DB_ENDPOINT].value_from\", pattern: database, in: [\"*.yml\", \"*.json\", \"*.toml\"], message: \"Wire DB_ENDPOINT\"}\n";
+
+#[test]
+fn a_selector_finds_the_list_entry_wherever_it_sits() {
+    let first = "apps:\n  my_app:\n    env:\n      - name: DB_ENDPOINT\n        value_from: database\n      - name: CATALOG\n        value: x\n";
+    let second = "apps:\n  my_app:\n    env:\n      - name: CATALOG\n        value: x\n      - name: DB_ENDPOINT\n        value_from: database\n";
+
+    assert!(
+        findings(
+            "keys-select-moved",
+            DB_ENDPOINT,
+            &[("first.yml", first), ("second.yml", second)]
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn a_selector_reports_a_missing_entry_on_line_one_and_a_wrong_value_at_its_key() {
+    let missing = "apps:\n  my_app:\n    env:\n      - name: CATALOG\n        value: x\n";
+    let wrong = "apps:\n  my_app:\n    env:\n      - name: CATALOG\n        value: x\n      - name: DB_ENDPOINT\n        value_from: cache\n";
+
+    assert_eq!(
+        findings(
+            "keys-select-yaml",
+            DB_ENDPOINT,
+            &[("missing.yml", missing), ("wrong.yml", wrong)]
+        ),
+        vec![
+            found("missing.yml", 1, None, "arch/required"),
+            found("wrong.yml", 7, Some(9), "arch/required"),
+        ]
+    );
+}
+
+#[test]
+fn a_selected_entry_without_the_key_counts_as_missing() {
+    let bare = "apps:\n  my_app:\n    env:\n      - name: CATALOG\n        value: x\n      - name: DB_ENDPOINT\n";
+
+    assert_eq!(
+        findings("keys-select-bare", DB_ENDPOINT, &[("bare.yml", bare)]),
+        vec![found("bare.yml", 1, None, "arch/required")]
+    );
+}
+
+#[test]
+fn a_selector_works_in_json_and_toml() {
+    let json_ok = "{\"apps\": {\"my_app\": {\"env\": [\n  {\"name\": \"CATALOG\"},\n  {\"name\": \"DB_ENDPOINT\", \"value_from\": \"database\"}\n]}}}\n";
+    let json_wrong = "{\"apps\": {\"my_app\": {\"env\": [\n  {\"name\": \"DB_ENDPOINT\", \"value_from\": \"cache\"}\n]}}}\n";
+    let toml_ok = "[[apps.my_app.env]]\nname = \"CATALOG\"\n\n[[apps.my_app.env]]\nname = \"DB_ENDPOINT\"\nvalue_from = \"database\"\n";
+    let toml_missing = "[[apps.my_app.env]]\nname = \"CATALOG\"\n";
+
+    assert_eq!(
+        findings(
+            "keys-select-formats",
+            DB_ENDPOINT,
+            &[
+                ("ok.json", json_ok),
+                ("wrong.json", json_wrong),
+                ("ok.toml", toml_ok),
+                ("missing.toml", toml_missing),
+            ]
+        ),
+        vec![
+            found("missing.toml", 1, None, "arch/required"),
+            found("wrong.json", 2, Some(27), "arch/required"),
+        ]
+    );
+}
+
+#[test]
+fn a_forbidden_selector_reports_the_value_of_the_selected_entry_only() {
+    let arch = "  forbidden:\n    - {key: \"env[name=MODE].value\", pattern: debug, in: \"*.yml\", message: \"No debug\"}\n";
+    let config = "env:\n  - name: LOG\n    value: debug\n  - name: MODE\n    value: debug\n";
+
+    assert_eq!(
+        findings("keys-select-forbidden", arch, &[("c.yml", config)]),
+        vec![found("c.yml", 5, Some(5), "arch/forbidden")]
+    );
+}
+
+#[test]
+fn a_dot_inside_a_selector_value_stays_in_the_value() {
+    let arch = "  required:\n    - {key: \"hosts[name=db.internal].port\", pattern: \"5432\", in: \"*.yml\", message: \"Postgres port\"}\n";
+    let config = "hosts:\n  - name: db.internal\n    port: 3306\n";
+
+    assert_eq!(
+        findings("keys-select-dot", arch, &[("c.yml", config)]),
+        vec![found("c.yml", 3, Some(5), "arch/required")]
+    );
+}
+
+#[test]
+fn a_selector_under_a_star_means_every_match_so_a_missing_entry_is_fine() {
+    let arch = "  required:\n    - {key: \"apps.*.env[name=DB].value_from\", pattern: database, in: \"*.yml\", message: \"Wire DB\"}\n";
+    let config = "apps:\n  a:\n    env:\n      - name: DB\n        value_from: cache\n  b:\n    env:\n      - name: OTHER\n";
+
+    assert_eq!(
+        findings("keys-select-star", arch, &[("c.yml", config)]),
+        vec![found("c.yml", 5, Some(9), "arch/required")]
+    );
+}
+
+#[test]
+fn a_bracket_inside_a_selector_value_stays_in_the_value() {
+    let arch = "  required:\n    - {key: \"hosts[name=a[1]].port\", pattern: \"5432\", in: \"*.yml\", message: \"Postgres port\"}\n";
+    let config = "hosts:\n  - name: a[1]\n    port: 3306\n";
+
+    assert_eq!(
+        findings("keys-select-bracket", arch, &[("c.yml", config)]),
+        vec![found("c.yml", 3, Some(5), "arch/required")]
+    );
+}

@@ -139,7 +139,7 @@
                         "type": "array"
                       }
                     ],
-                    "description": "Dotted key path(s) in a JSON, YAML or TOML file, e.g. `compilerOptions.strict` or `dependencies.*`. Within a segment `*` matches any text (`*Dependencies`); `**` matches one or more segments; list items are numbered from 0. In a list, an entry starting with `!` excludes the keys it matches."
+                    "description": "Dotted key path(s) in a JSON, YAML or TOML file, e.g. `compilerOptions.strict` or `dependencies.*`. Within a segment `*` matches any text (`*Dependencies`); `**` matches one or more segments; list items are numbered from 0, or picked by a sibling value with `env[name=DB].value_from`. In a list, an entry starting with `!` excludes the keys it matches."
                   },
                   "message": {
                     "description": "Required error message explaining why the key or value is forbidden.",
@@ -513,7 +513,7 @@
                     "type": "array"
                   }
                 ],
-                "description": "Dotted key path(s) in a JSON, YAML or TOML file, e.g. `compilerOptions.strict` or `dependencies.*`. Within a segment `*` matches any text (`*Dependencies`); `**` matches one or more segments; list items are numbered from 0. In a list, an entry starting with `!` excludes the keys it matches."
+                "description": "Dotted key path(s) in a JSON, YAML or TOML file, e.g. `compilerOptions.strict` or `dependencies.*`. Within a segment `*` matches any text (`*Dependencies`); `**` matches one or more segments; list items are numbered from 0, or picked by a sibling value with `env[name=DB].value_from`. In a list, an entry starting with `!` excludes the keys it matches."
               },
               "message": {
                 "description": "Error message shown when the key is missing or its value does not match.",
