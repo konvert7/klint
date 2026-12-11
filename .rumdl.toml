@@ -1,0 +1,9 @@
+[global]
+# 2026-12-11: semantic-release writes CHANGELOG.md, so its layout is not ours to lint (https://rumdl.dev/global-settings/)
+exclude = ["CHANGELOG.md"]
+# 2026-12-11: docs keep one paragraph per line, so a line-length limit would flag every paragraph; SKILL.md opens with frontmatter and prose, not an H1
+disable = ["MD013", "MD041"]
+
+[MD033]
+# 2026-12-11: the README header uses <picture> for the light/dark wordmark, which Markdown cannot express
+allowed-elements = ["h1", "picture", "source", "img"]

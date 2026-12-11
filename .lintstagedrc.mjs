@@ -9,6 +9,8 @@ const gates = [
   "jscpd",
   commit ? (githubActions ? "klint:github" : "klint") : "klint:hook",
   "madge",
+  // 2026-12-11: Markdown structure and style via rumdl, configured in .rumdl.toml (https://rumdl.dev)
+  "md",
   "lf",
   commit ? "lock:check" : "lock:check --changed",
   "secretlint",
