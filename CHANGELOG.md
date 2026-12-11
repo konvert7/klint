@@ -1,3 +1,18 @@
+# [1.15.0](https://github.com/konvert7/klint/compare/v1.14.1...v1.15.0) (2026-12-11)
+
+
+### Bug Fixes
+
+* **rust:** resolve imports of crate-root items to the crate root ([066baab](https://github.com/konvert7/klint/commit/066baaba361477a8159a6aa427aa6d0e3a46f3e0)), closes [#60](https://github.com/konvert7/klint/issues/60)
+
+
+### Features
+
+* **arch:** check Markdown frontmatter and require text in any file ([91fb8e7](https://github.com/konvert7/klint/commit/91fb8e77dec8ad8f586d43f68339f21bb426f968))
+* **arch:** pick list entries by a sibling value in key rules ([ca93bc4](https://github.com/konvert7/klint/commit/ca93bc4b6d0037d4f0f77790e448a475151bd89f))
+* **arch:** require or forbid files and folders with arch.paths ([841b024](https://github.com/konvert7/klint/commit/841b024d638e3c5657ebac103b4dff6077e9f483))
+* **config:** warn when a rule's scope contradicts the settings ([62cf086](https://github.com/konvert7/klint/commit/62cf086b33c959669be857f11680e8169d55af2d))
+
 ## [1.14.1](https://github.com/konvert7/klint/compare/v1.14.0...v1.14.1) (2026-12-05)
 
 
