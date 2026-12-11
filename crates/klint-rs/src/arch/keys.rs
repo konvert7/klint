@@ -4,6 +4,7 @@ use super::{ArchConfig, StringOrVec};
 use crate::files::relative_path;
 use crate::output::{Span, Violation};
 use crate::syntax::{ConfigEntry, is_config_path, path_matches, path_starts_with};
+use std::mem::take;
 use std::path::{Path, PathBuf};
 
 enum Check {
@@ -16,21 +17,88 @@ struct KeySpec {
     exclude: Vec<Vec<String>>,
 }
 
+struct Selector<'s> {
+    field: &'s str,
+    value: &'s str,
+}
+
+impl<'s> Selector<'s> {
+    fn parse(segment: &'s str) -> Option<Self> {
+        let (field, value) = segment
+            .strip_prefix('[')?
+            .strip_suffix(']')?
+            .split_once('=')?;
+        Some(Self { field, value })
+    }
+
+    fn picks(&self, entry: &ConfigEntry) -> bool {
+        entry.path.last().is_some_and(|last| last == self.field)
+            && entry.value.as_deref() == Some(self.value)
+    }
+}
+
+fn split_key(key: &str) -> Vec<String> {
+    let mut segments = Vec::new();
+    let mut segment = String::new();
+    let mut in_selector = false;
+
+    for character in key.chars() {
+        match character {
+            '.' if !in_selector => segments.push(take(&mut segment)),
+            '[' if !in_selector => {
+                if !segment.is_empty() {
+                    segments.push(take(&mut segment));
+                }
+
+                in_selector = true;
+                segment.push(character);
+            }
+            ']' => {
+                in_selector = false;
+                segment.push(character);
+            }
+            _ => segment.push(character),
+        }
+    }
+
+    segments.push(segment);
+    segments
+}
+
+fn resolve(pattern: &[String], entries: &[ConfigEntry]) -> Vec<Vec<String>> {
+    let Some((at, selector)) = pattern
+        .iter()
+        .enumerate()
+        .find_map(|(at, segment)| Some((at, Selector::parse(segment)?)))
+    else {
+        return vec![pattern.to_vec()];
+    };
+    let parent = &pattern[..at];
+    let rest = &pattern[at + 1..];
+
+    entries
+        .iter()
+        .filter(|entry| selector.picks(entry) && entry.path.len() >= 2)
+        .map(|entry| &entry.path[..entry.path.len() - 1])
+        .filter(|item| path_matches(parent, &item[..item.len() - 1]))
+        .flat_map(|item| resolve(&[item, rest].concat(), entries))
+        .collect()
+}
+
 impl KeySpec {
     fn parse(items: &StringOrVec) -> Self {
-        let split = |key: &str| key.split('.').map(str::to_string).collect::<Vec<_>>();
         let items = items.items();
 
         Self {
             include: items
                 .iter()
                 .filter(|key| !key.starts_with('!'))
-                .map(|key| split(key))
+                .map(|key| split_key(key))
                 .collect(),
             exclude: items
                 .iter()
                 .filter_map(|key| key.strip_prefix('!'))
-                .map(split)
+                .map(split_key)
                 .collect(),
         }
     }
@@ -48,7 +116,22 @@ impl KeySpec {
         self.include
             .iter()
             .flatten()
+            .filter(|segment| Selector::parse(segment).is_none())
             .any(|segment| segment.contains('*'))
+    }
+
+    fn resolved(&self, entries: &[ConfigEntry]) -> Self {
+        let resolve_all = |patterns: &[Vec<String>]| {
+            patterns
+                .iter()
+                .flat_map(|pattern| resolve(pattern, entries))
+                .collect()
+        };
+
+        Self {
+            include: resolve_all(&self.include),
+            exclude: resolve_all(&self.exclude),
+        }
     }
 }
 
@@ -118,7 +201,8 @@ impl KeyPass {
         content: &str,
         entries: &[ConfigEntry],
     ) -> Vec<Violation> {
-        let found = entries_at(entries, &self.key);
+        let key = self.key.resolved(entries);
+        let found = entries_at(entries, &key, self.key.has_wildcard());
         let Some(flagged) = self.flagged(found) else {
             return vec![self.violation(file, root, 1, None)];
         };
@@ -176,13 +260,17 @@ impl KeyPass {
     }
 }
 
-fn entries_at<'e>(entries: &'e [ConfigEntry], key: &KeySpec) -> Vec<&'e ConfigEntry> {
+fn entries_at<'e>(
+    entries: &'e [ConfigEntry],
+    key: &KeySpec,
+    every_match: bool,
+) -> Vec<&'e ConfigEntry> {
     let exact: Vec<&ConfigEntry> = entries
         .iter()
         .filter(|entry| key.selects(&entry.path))
         .collect();
 
-    if !exact.is_empty() || key.has_wildcard() {
+    if !exact.is_empty() || every_match {
         return exact;
     }
 
