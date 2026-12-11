@@ -198,3 +198,22 @@ fn fix_safe_leaves_renames_alone() {
 
     assert_eq!(source(&project.0, "a.ts"), original);
 }
+
+#[test]
+fn a_leading_underscore_is_trimmed_before_the_name_is_checked() {
+    let project = project(
+        "naming-trim",
+        &[
+            ("a.py", "def _BadName():\n    pass\n"),
+            ("b.rs", "fn _BadName() {}\n"),
+        ],
+    );
+
+    assert_eq!(
+        messages(&project.0),
+        vec![
+            "src/a.py:1 Function name `_BadName` should be snake_case — rename it to `_bad_name`.",
+            "src/b.rs:1 Function name `_BadName` should be snake_case — rename it to `_bad_name`.",
+        ]
+    );
+}
