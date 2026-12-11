@@ -230,7 +230,8 @@ the setting; don't silence it.
 
 For `.json`/`.jsonc`/`.yaml`/`.yml`/`.toml` files, check a key instead of a line. `key` is a dotted
 path or a list of them: `*` matches text within a segment (`*Dependencies`), `**` one or more
-segments, and a `!` entry excludes. A literal `pattern` must equal the value; `re:` searches.
+segments, `env[name=DB].value_from` picks list entries by a sibling value instead of
+their index, and a `!` entry excludes. A literal `pattern` must equal the value; `re:` searches.
 
 ```yaml
 arch:

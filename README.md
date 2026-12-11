@@ -620,6 +620,7 @@ arch:
 - `pattern` is the value to match. A literal must equal the value's text exactly (`true`, `2024`); `re:` searches with a regular expression. Quotes around strings are not part of the value.
 - `forbidden` with `key` reports each key whose value matches `pattern`. Without `pattern`, it reports the key itself.
 - `required` without a wildcard reports a missing key on line 1 of the file, and the key if its value does not match `pattern`. A parent counts as present when it has children, so `dependencies` is found through `[dependencies.serde]`.
+- A selector picks list entries by a sibling value instead of their position: `env[name=DB_ENDPOINT].value_from` is the `value_from` of every `env` entry whose `name` is exactly `DB_ENDPOINT`, wherever it sits in the list. With `required` and no wildcard, a file with no such entry, or an entry without the key, is reported on line 1, and a wrong value at its key. A dot inside the brackets belongs to the value (`hosts[name=db.internal].port`).
 - `required` with a wildcard means "every match": each matching key that has a value must match `pattern`, and a file with no match is fine. This pins every dependency in every `package.json` to an exact version, except packages stamped at release:
 
   ```yaml
