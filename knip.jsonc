@@ -1,0 +1,39 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // 2026-12-11: "!" marks production code so `knip --production` flags code only tests use (https://knip.dev/features/production-mode)
+  "entry": [
+    "tools/*.ts!",
+    "tools/*.js!",
+    "tests/stage-*.ts!",
+    "tests/smoke-*.ts!",
+    ".agents/hooks/*.ts!"
+  ],
+  "project": [
+    "**/*.ts",
+    "!vscode/**",
+    "tools/**!",
+    "tests/stage-*.ts!",
+    "tests/smoke-*.ts!",
+    ".agents/hooks/**!",
+    "bin/**!"
+  ],
+  // 2026-12-11: in production mode knip treats workflow-run scripts as dev even with "!", so they are listed as entries above instead
+  "github-actions": false,
+  "includeEntryExports": true,
+  "tags": [
+    "-lintignore"
+  ],
+  // 2026-12-11: semantic-release loads these plugins by path from .releaserc.json, so knip cannot see their hook exports used
+  "ignoreIssues": {
+    "tools/semantic-release-*.js": ["exports"]
+  },
+  "ignoreDependencies": [
+    "@secretlint/secretlint-rule-preset-recommend",
+    "@semantic-release/github",
+    "@stryker-mutator/api",
+    "@stryker-mutator/bun-runner",
+    "@typescript-eslint/parser",
+    "eslint",
+    "eslint-plugin-sonarjs"
+  ]
+}
