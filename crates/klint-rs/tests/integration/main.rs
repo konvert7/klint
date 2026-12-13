@@ -35,6 +35,7 @@ mod cli_fix_safe;
 mod cli_reporter;
 mod cli_usage;
 mod complexity_config;
+mod complexity_cpp;
 mod complexity_csharp;
 mod complexity_python;
 mod complexity_rust;

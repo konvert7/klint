@@ -94,7 +94,7 @@ fn max_lines_counts_a_cpp_file() {
 
 #[test]
 fn rules_without_a_cpp_model_stay_quiet_on_cpp() {
-    let config = "rules:\n  core:\n    cognitive-complexity: {warn: 1, error: 1}\n    naming-convention: error\n  experimental:\n    polynomial-complexity: error\n";
+    let config = "rules:\n  core:\n    naming-convention: error\n  experimental:\n    polynomial-complexity: error\n";
     let source = "int Bad_Name(int a) {\n  if (a) { if (a) { if (a) { return 1; } } }\n  for (int i = 0; i < a; i++) { for (int j = 0; j < a; j++) { g(i, j); } }\n  return 0;\n}\n";
 
     let reported = findings("cpp-unmodelled", config, &[("src/a.cpp", source)]);

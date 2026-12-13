@@ -1,3 +1,4 @@
+mod cpp;
 mod csharp;
 mod grammar;
 mod javascript;
@@ -73,7 +74,7 @@ pub(crate) fn function_name_bytes(function: Node<'_>) -> Option<Range<usize>> {
     (name.start_position().row == function.start_position().row).then(|| name.byte_range())
 }
 
-fn declared_name_node(function: Node<'_>) -> Option<Node<'_>> {
+pub(super) fn declared_name_node(function: Node<'_>) -> Option<Node<'_>> {
     function
         .child_by_field_name("name")
         .or_else(|| innermost_declarator(function))
@@ -98,7 +99,7 @@ fn innermost_declarator(function: Node<'_>) -> Option<Node<'_>> {
     (node.parent()?.kind() == "function_declarator").then_some(node)
 }
 
-fn assigned_name_node(function: Node<'_>) -> Option<Node<'_>> {
+pub(super) fn assigned_name_node(function: Node<'_>) -> Option<Node<'_>> {
     let parent = function.parent()?;
     let field = match parent.kind() {
         "variable_declarator" | "public_field_definition" => "name",

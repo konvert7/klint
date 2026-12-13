@@ -5,6 +5,8 @@ use std::fs::{create_dir_all, read, remove_dir_all, write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+pub mod cpp_cases;
+pub mod cpp_kinds;
 pub mod cs_cases;
 pub mod cs_kinds;
 pub mod py_cases;

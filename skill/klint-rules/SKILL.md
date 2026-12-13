@@ -364,7 +364,7 @@ separates statements like a blank line, so no line is inserted next to it.
 
 Pick `cognitive-complexity` to gate how complex each function may get, the way SonarJS's
 `cognitive-complexity` rule (S3776, `eslint-plugin-sonarjs` 3.0.5) does, with the same scores, on
-TypeScript/JavaScript, Python, Swift, Rust and C#. It is opt-in.
+TypeScript/JavaScript, Python, Swift, Rust, C# and C++. It is opt-in.
 
 ```yaml
 rules:
