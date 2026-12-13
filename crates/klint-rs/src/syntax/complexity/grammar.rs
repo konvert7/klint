@@ -1,3 +1,4 @@
+use super::cpp::Cpp;
 use super::csharp::CSharp;
 use super::javascript::JavaScript;
 use super::python::Python;
@@ -11,6 +12,7 @@ static PYTHON: Python = Python;
 static SWIFT: Swift = Swift;
 static RUST: Rust = Rust;
 static CSHARP: CSharp = CSharp;
+static CPP: Cpp = Cpp;
 
 pub(super) trait ComplexityGrammar: Sync {
     fn function_kinds(&self) -> &'static [&'static str];
@@ -56,8 +58,7 @@ pub(super) enum BooleanOperator {
     Nullish,
 }
 
-/// The scoring model for a language, or `None` for C++, which has no
-/// cognitive-complexity model yet.
+/// The scoring model for a language.
 pub(super) fn complexity_grammar_for(
     language: SourceLanguage,
 ) -> Option<&'static dyn ComplexityGrammar> {
@@ -67,7 +68,7 @@ pub(super) fn complexity_grammar_for(
         SourceLanguage::Swift => Some(&SWIFT),
         SourceLanguage::Rust => Some(&RUST),
         SourceLanguage::CSharp => Some(&CSHARP),
-        SourceLanguage::Cpp => None,
+        SourceLanguage::Cpp => Some(&CPP),
     }
 }
 
