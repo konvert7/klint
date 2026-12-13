@@ -230,6 +230,50 @@ int F(bool a, bool b) {
         expected: &[("void Real", "Real", 2)],
     },
     Case {
+        name: "if constexpr and an if with an initializer score like any if",
+        file: "a.cpp",
+        source: r#"template <typename T>
+void F(T a, bool b) {
+    if constexpr (sizeof(T) > 4) {
+        if (auto v = a; v && b) {
+            g();
+        }
+    }
+}
+"#,
+        expected: &[("void F", "F", 4)],
+    },
+    Case {
+        name: "a function try block nests its catch",
+        file: "a.cpp",
+        source: r#"void F(bool a) try {
+    g();
+} catch (...) {
+    if (a) {
+        g();
+    }
+}
+"#,
+        expected: &[("void F", "F", 3)],
+    },
+    Case {
+        name: "a lambda in a preprocessor branch is still scored on its own",
+        file: "a.cpp",
+        source: r#"void F(bool a) {
+#ifdef X
+    auto check = [](bool b) {
+        if (b) {
+            if (b) {
+                g();
+            }
+        }
+    };
+#endif
+}
+"#,
+        expected: &[("auto check", "check", 3)],
+    },
+    Case {
         name: "a file with a syntax error is not scored",
         file: "a.cpp",
         source: r#"void F(bool a) {
