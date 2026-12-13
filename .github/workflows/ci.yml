@@ -141,7 +141,8 @@ jobs:
             rust:1-alpine sh -euc '
             apk add -q bash nodejs npm git musl-dev libstdc++ libgcc tar
             git config --global --add safe.directory /io
-            npm install -g --silent bun@1.4.4
+            # 2026-12-13: npm 12 in rust:1-alpine blocks the bun postinstall unless allowed; https://docs.npmjs.com/cli/v12/using-npm/config#allow-scripts
+            npm install -g --silent --allow-scripts=bun bun@1.4.4
             bun install --frozen-lockfile
             cargo build -p klint-rs
             bun run test
