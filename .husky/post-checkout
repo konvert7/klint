@@ -1,0 +1,4 @@
+# $3 is 1 for a branch checkout; an older commit has no tools/clean-stale-build.sh
+if [ "$3" = 1 ] && [ -f tools/clean-stale-build.sh ]; then
+  sh tools/clean-stale-build.sh "$1" "$2"
+fi
