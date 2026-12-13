@@ -1,0 +1,3 @@
+if [ -f tools/clean-stale-build.sh ]; then
+  sh tools/clean-stale-build.sh ORIG_HEAD HEAD
+fi
