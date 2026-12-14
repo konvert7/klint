@@ -221,3 +221,10 @@ fn the_counter_is_the_declared_name_the_condition_tests() {
     let body = "for (int sum = 1, c = 0; c < 256; c++) {\n  sum += f(c);\n  for (int i = lo; i < sum - 1; i++) {}\n}\n";
     assert_eq!(cpp(body), []);
 }
+
+#[test]
+fn a_scan_in_the_argument_of_another_scan_counts() {
+    let body =
+        "for (const auto& x : xs) {\n  std::ranges::count(ys, *std::ranges::find(xs, x));\n}\n";
+    assert_eq!(cpp(body), [(3, 2)]);
+}
