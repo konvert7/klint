@@ -10,6 +10,7 @@
 # decide how much is parsed, indexed and in how many threads; a file no rule
 # covers or without a tree yields no findings either way.
 # 2026-12-11: has_path_rules only skips the tree walk when there are no path rules; no rules report nothing either way.
+# 2026-12-14: the default declared_collection returning "" or "xyzzy" only unties a collection with that exact name, which no loop scans.
 exclude_re = [
   "replace compiled_version -> Option<&'static str> with (None|Some\\(\"\"\\))$",
   "replace \\+ with \\* in match_component",
@@ -22,4 +23,5 @@ exclude_re = [
   "replace Engine<'_>::covers_with_tree -> bool with true",
   "replace worker_count -> usize with 1",
   "replace ArchConfig::has_path_rules -> bool with true",
+  "replace PolynomialGrammar::declared_collection -> Option<String> with Some\\(",
 ]
