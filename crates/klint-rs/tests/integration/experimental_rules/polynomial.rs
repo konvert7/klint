@@ -65,7 +65,7 @@ fn recommended_true_does_not_enable_the_rule() {
 }
 
 #[test]
-fn the_rule_reads_python_rust_csharp_and_swift() {
+fn the_rule_reads_python_rust_csharp_swift_and_cpp() {
     let json = polynomial_json(
         "error",
         &[
@@ -82,12 +82,17 @@ fn the_rule_reads_python_rust_csharp_and_swift() {
                 "d.swift",
                 "func f() {\nfor x in xs {\n  acc = acc + [x]\n}\n}\n",
             ),
+            (
+                "e.cpp",
+                "void f() {\nfor (const auto& x : xs) {\n  std::find(xs.begin(), xs.end(), x);\n}\n}\n",
+            ),
         ],
     );
     assert_eq!(lines(&findings_in(&json, "a.py", RULE)), [2], "{json}");
     assert_eq!(lines(&findings_in(&json, "b.rs", RULE)), [3], "{json}");
     assert_eq!(lines(&findings_in(&json, "c.cs", RULE)), [4], "{json}");
     assert_eq!(lines(&findings_in(&json, "d.swift", RULE)), [3], "{json}");
+    assert_eq!(lines(&findings_in(&json, "e.cpp", RULE)), [3], "{json}");
 }
 
 #[test]

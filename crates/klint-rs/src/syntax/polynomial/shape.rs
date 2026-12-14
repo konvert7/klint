@@ -87,6 +87,12 @@ pub(super) trait PolynomialGrammar: Sync {
     /// The collection a `Y.pop()`-style call takes items out of.
     fn drained_collection(&self, node: Node<'_>, source: &[u8]) -> Option<String>;
 
+    /// The collection a local declaration creates, so a loop that declares it
+    /// in its body starts it empty on every pass.
+    fn declared_collection(&self, _node: Node<'_>, _source: &[u8]) -> Option<String> {
+        None
+    }
+
     fn entry_children<'a>(&self, _node: Node<'a>) -> Option<Vec<Node<'a>>> {
         None
     }
