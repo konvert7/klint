@@ -1288,7 +1288,7 @@ obj.f();
 
 ### `polynomial-complexity`
 
-Reports a loop nest whose iteration count grows like n^k in the size of one input, where k is `degree` (default 2). Works on TypeScript/JavaScript, Python, Rust, C# and Swift.
+Reports a loop nest whose iteration count grows like n^k in the size of one input, where k is `degree` (default 2). Works on TypeScript/JavaScript, Python, Rust, C#, Swift and C++.
 
 ```yaml
 rules:
@@ -1321,7 +1321,7 @@ for a in xs:
 sum(lists, [])  # Ruff RUF017
 ```
 
-Rust (`for x in &xs`, `xs.iter().any(...)`, `xs.contains(x)`, `acc = [acc, v].concat()`), C# (`foreach`, index `for`, LINQ `Any`/`Where`/`First`/`Select`/`ForEach`, `Contains`, `IndexOf`, `acc = acc.Concat(x).ToList()`) and Swift (`for x in xs`, `forEach`/`map`/`filter`, `contains`, `firstIndex(of:)`, `acc = acc + [x]`) follow the same model.
+Rust (`for x in &xs`, `xs.iter().any(...)`, `xs.contains(x)`, `acc = [acc, v].concat()`), C# (`foreach`, index `for`, LINQ `Any`/`Where`/`First`/`Select`/`ForEach`, `Contains`, `IndexOf`, `acc = acc.Concat(x).ToList()`) Swift (`for x in xs`, `forEach`/`map`/`filter`, `contains`, `firstIndex(of:)`, `acc = acc + [x]`) and C++ (range `for`, index and iterator `for`, `std::` and `std::ranges::` `find`/`find_if`/`count`/`any_of`/`all_of`/`none_of`/`for_each`) follow the same model.
 
 Not reported:
 
@@ -1336,10 +1336,10 @@ xs.filter(isOk).map(toId);                         // chained passes run one aft
 
 Limits:
 
-- **Heuristic, no data-flow proof.** Two collections are related when they share a root name (`xs`, `this.rows`), when an inner index loop is bounded by an outer counter, or when the scanned array is filled with `push`/`append`/`Add` inside the loop. A collection the same loop also takes items out of (`pop`, `shift`, `popleft`, `clear`, `RemoveAt`, `removeLast` and the like) is treated as a stack or queue the loop keeps small, so a scan of it is not tied to the loop. An alias (`const rows = data.rows`) is not followed, and a name rebound to a small collection is still counted.
-- **No types.** `x in list` in Python is skipped because `in` on a dict or set is O(1). A hidden scan counts only when its receiver is linked to the loop, so a string's `includes` stays silent (unless `unrelated: true`, which counts it as n·m). A window such as `xs.slice(i, i + k)` or `xs[i:j]` is not the whole collection.
+- **Heuristic, no data-flow proof.** Two collections are related when they share a root name (`xs`, `this.rows`), when an inner index loop is bounded by an outer counter, or when the scanned array is filled with `push`/`append`/`Add`/`push_back` inside the loop. A collection the same loop also takes items out of (`pop`, `shift`, `popleft`, `clear`, `RemoveAt`, `removeLast`, `pop_back`, `erase` and the like) is treated as a stack or queue the loop keeps small, so a scan of it is not tied to the loop. In C++, a container declared inside the loop body (`std::set<int> seen;`) starts empty on every pass, so filling it there does not tie it to that loop either. An alias (`const rows = data.rows`) is not followed, and a name rebound to a small collection is still counted.
+- **No types.** `x in list` in Python is skipped because `in` on a dict or set is O(1). A hidden scan counts only when its receiver is linked to the loop, so a string's `includes` stays silent (unless `unrelated: true`, which counts it as n·m). A window such as `xs.slice(i, i + k)` or `xs[i:j]` is not the whole collection. In C++, member `find`/`count`/`contains` are skipped because they are usually `map` or `set` lookups, an unqualified `find(...)` counts only when its first argument is `xs.begin()` or `xs.cbegin()`, and `s = s + x` is not counted as a copy because it is usually arithmetic.
 - **Misses** recursion and calls into other functions: each function is checked on its own.
-- **C# and Swift** are tuned on tests only; TypeScript and Rust were also tuned on klint's and PAL's own code, where every finding at the default settings was a real n² (mostly deduplication through an array). `unrelated: true` is much noisier.
+- **C# and Swift** are tuned on tests only; TypeScript and Rust were also tuned on klint's and PAL's own code, where every finding at the default settings was a real n² (mostly deduplication through an array). C++ was also tuned on 621 open-source C++ files, where the one finding at the default settings was a real n² (an `i`/`j` triangle). `unrelated: true` is much noisier.
 
 ## Agent and CI Integration
 

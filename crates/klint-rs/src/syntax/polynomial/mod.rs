@@ -1,3 +1,4 @@
+mod cpp;
 mod csharp;
 mod javascript;
 mod python;
@@ -16,6 +17,7 @@ static PYTHON: python::Python = python::Python;
 static RUST: rust::Rust = rust::Rust;
 static CSHARP: csharp::CSharp = csharp::CSharp;
 static SWIFT: swift::Swift = swift::Swift;
+static CPP: cpp::Cpp = cpp::Cpp;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct PolynomialSettings {
@@ -37,15 +39,14 @@ pub(crate) fn polynomial_findings(
     language: SourceLanguage,
     settings: PolynomialSettings,
 ) -> Vec<PolynomialFinding> {
-    let Some(grammar) = grammar_for(language) else {
-        return Vec::new();
-    };
+    let grammar = grammar_for(language);
     let mut walk = Walk {
         grammar,
         source,
         settings,
         pushes: collect_calls(root, |node| grammar.pushed_collection(node, source)),
         drains: collect_calls(root, |node| grammar.drained_collection(node, source)),
+        declarations: collect_calls(root, |node| grammar.declared_collection(node, source)),
         next_anonymous: 0,
         findings: Vec::new(),
     };
@@ -54,21 +55,22 @@ pub(crate) fn polynomial_findings(
     walk.findings
 }
 
-/// The loop model for a language, or `None` for C++, which has none yet.
-fn grammar_for(language: SourceLanguage) -> Option<&'static dyn PolynomialGrammar> {
+/// The loop model for a language.
+fn grammar_for(language: SourceLanguage) -> &'static dyn PolynomialGrammar {
     match language {
-        SourceLanguage::JavaScriptLike => Some(&JAVASCRIPT),
-        SourceLanguage::Python => Some(&PYTHON),
-        SourceLanguage::Rust => Some(&RUST),
-        SourceLanguage::CSharp => Some(&CSHARP),
-        SourceLanguage::Swift => Some(&SWIFT),
-        SourceLanguage::Cpp => None,
+        SourceLanguage::JavaScriptLike => &JAVASCRIPT,
+        SourceLanguage::Python => &PYTHON,
+        SourceLanguage::Rust => &RUST,
+        SourceLanguage::CSharp => &CSHARP,
+        SourceLanguage::Swift => &SWIFT,
+        SourceLanguage::Cpp => &CPP,
     }
 }
 
 /// Every call `keyed` names a collection for, as (key, byte offset). Pushes
 /// tie a scan of Y to the loop that fills it; drains (`Y.pop()`) mark Y as a
-/// stack or queue the loop keeps small, which undoes that tie.
+/// stack or queue the loop keeps small, and a declaration of Y in the loop
+/// starts it empty on every pass; both undo that tie.
 fn collect_calls(
     root: Node<'_>,
     keyed: impl Fn(Node<'_>) -> Option<String>,
@@ -115,6 +117,7 @@ struct Walk<'s> {
     settings: PolynomialSettings,
     pushes: Vec<(String, usize)>,
     drains: Vec<(String, usize)>,
+    declarations: Vec<(String, usize)>,
     next_anonymous: usize,
     findings: Vec<PolynomialFinding>,
 }
@@ -215,10 +218,11 @@ impl Walk<'_> {
                 .any(|(called, at)| called == key && frame.range.contains(at))
         };
         let filled_by = || {
-            stack
-                .iter()
-                .rev()
-                .find(|frame| called_in(&self.pushes, frame) && !called_in(&self.drains, frame))
+            stack.iter().rev().find(|frame| {
+                called_in(&self.pushes, frame)
+                    && !called_in(&self.drains, frame)
+                    && !called_in(&self.declarations, frame)
+            })
         };
 
         match by_counter {
