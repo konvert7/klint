@@ -107,14 +107,15 @@ fn range_loop<'a>(node: Node<'a>, source: &[u8]) -> LoopShape<'a> {
 fn index_loop<'a>(node: Node<'a>, source: &[u8]) -> LoopShape<'a> {
     let initializer = field(node, "initializer");
     let condition = field(node, "condition");
-    let (counter, start) = initializer
-        .and_then(|initializer| tested_counter(initializer, condition, source))
-        .unzip();
+    let initialized = initializer.map(initialized_names).unwrap_or_default();
+    let (counter, start) = tested_counter(&initialized, condition, source).unzip();
     let counters: Vec<String> = counter
         .map(|name| text(name, source).to_string())
         .into_iter()
         .collect();
-    let bound = condition.and_then(|condition| upper_bound(condition, &counters, source));
+    let bound = condition
+        .and_then(|condition| upper_bound(condition, &counters, source))
+        .map(|bound| initial_value(bound, &initialized, source));
     let collection = bound.map_or(Collection::Unknown, |bound| {
         collection(run_length(bound, start, source), source)
     });
@@ -129,14 +130,9 @@ fn index_loop<'a>(node: Node<'a>, source: &[u8]) -> LoopShape<'a> {
         .counters(counters)
 }
 
-/// The counter the condition tests, and its start value: `i` in
-/// `int sum = 1, i = 0; i < n` or `i = 0; i < n`.
-fn tested_counter<'a>(
-    initializer: Node<'a>,
-    condition: Option<Node<'_>>,
-    source: &[u8],
-) -> Option<(Node<'a>, Node<'a>)> {
-    let candidates: Vec<(Node<'a>, Node<'a>)> = match initializer.kind() {
+/// Each (name, value) a for-loop initializer sets: `int i = 0, n = 5` or `i = 0`.
+fn initialized_names(initializer: Node<'_>) -> Vec<(Node<'_>, Node<'_>)> {
+    match initializer.kind() {
         "declaration" => named_children(initializer)
             .into_iter()
             .filter_map(declared_variable)
@@ -147,18 +143,39 @@ fn tested_counter<'a>(
             .into_iter()
             .collect(),
         _ => Vec::new(),
-    };
+    }
+}
+
+/// The counter the condition tests, and its start value: `i` in
+/// `int sum = 1, i = 0; i < n` or `i = 0; i < n`.
+fn tested_counter<'a>(
+    initialized: &[(Node<'a>, Node<'a>)],
+    condition: Option<Node<'_>>,
+    source: &[u8],
+) -> Option<(Node<'a>, Node<'a>)> {
     let is_tested = |name: Node<'_>| {
         let counters = [text(name, source).to_string()];
         condition.is_some_and(|condition| upper_bound(condition, &counters, source).is_some())
     };
 
-    candidates
+    initialized
         .iter()
         .copied()
         .find(|(name, _)| is_tested(*name))
-        .or(candidates.first().copied())
+        .or(initialized.first().copied())
         .filter(|(name, _)| name.kind() == "identifier")
+}
+
+/// `n` in `i = 0, n = xs.size(); i < n` stands for `xs.size()`.
+fn initial_value<'a>(
+    bound: Node<'a>,
+    initialized: &[(Node<'a>, Node<'a>)],
+    source: &[u8],
+) -> Node<'a> {
+    initialized
+        .iter()
+        .find(|(name, _)| text(*name, source) == text(bound, source))
+        .map_or(bound, |(_, value)| *value)
 }
 
 /// The name and initial value of one declarator: `x` in `int x;`, or `x`
@@ -224,28 +241,35 @@ fn member_call<'a, 's>(node: Node<'a>, source: &'s [u8]) -> Option<(Node<'a>, &'
     ))
 }
 
-fn is_scanning_algorithm(name: &str) -> bool {
-    ALGORITHM_NAMESPACES.iter().any(|namespace| {
+/// `std::find(...)`, `std::ranges::find(...)`, or a bare `find(xs.begin(), ...)`
+/// under `using namespace std`, which an iterator pair marks as the algorithm.
+fn is_scanning_algorithm(name: &str, range: Option<Node<'_>>, source: &[u8]) -> bool {
+    let qualified = ALGORITHM_NAMESPACES.iter().any(|namespace| {
         name.strip_prefix(namespace)
             .is_some_and(|algorithm| SCANNING_ALGORITHMS.contains(&algorithm))
-    })
+    });
+    let from_begin = range
+        .and_then(|range| member_call(range, source))
+        .is_some_and(|(_, member)| matches!(member, "begin" | "cbegin"));
+
+    qualified || (SCANNING_ALGORITHMS.contains(&name) && from_begin)
 }
 
 /// `std::find(xs.begin(), xs.end(), x)` or `std::ranges::any_of(xs, pred)`.
 fn algorithm_call<'a>(node: Node<'a>, source: &[u8]) -> Option<LoopShape<'a>> {
     let function = field(node, "function")?;
-    if !is_scanning_algorithm(&compact(function, source)) {
-        return None;
-    }
-
     let arguments = field(node, "arguments")
         .map(named_children)
         .unwrap_or_default();
+    let range = arguments.first().copied();
+    if !is_scanning_algorithm(&compact(function, source), range, source) {
+        return None;
+    }
+
     let lambda = arguments
         .iter()
         .copied()
         .find(|argument| argument.kind() == "lambda_expression");
-    let range = arguments.first().copied();
     let shape = LoopShape::new(
         node,
         range.map_or(Collection::Unknown, |range| collection(range, source)),

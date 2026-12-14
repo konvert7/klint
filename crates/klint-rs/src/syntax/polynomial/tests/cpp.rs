@@ -47,6 +47,8 @@ fn a_std_algorithm_inside_a_loop_over_the_same_vector_counts() {
         "std::find(xs.begin(), xs.end(), x);",
         "std::count(xs.cbegin(), xs.cend(), x);",
         "std::ranges::find(xs, x);",
+        "find(xs.begin(), xs.end(), x);",
+        "count_if(xs.cbegin(), xs.cend(), pred);",
         "std::any_of(xs.begin(), xs.end(), [&](int y) { return y == x; });",
     ] {
         let body = format!("for (const auto& x : xs) {{\n  {scan}\n}}\n");
@@ -69,7 +71,8 @@ fn member_lookups_and_log_time_algorithms_are_silent() {
         "seen.contains(x);",
         "std::binary_search(xs.begin(), xs.end(), x);",
         "std::lower_bound(xs.begin(), xs.end(), x);",
-        "find(xs.begin(), xs.end(), x);",
+        "find(xs, x);",
+        "find_if(first, last, pred);",
     ] {
         let body = format!("for (const auto& x : xs) {{\n  {lookup}\n}}\n");
         assert_eq!(cpp(&body), [], "{lookup}");
@@ -226,5 +229,12 @@ fn the_counter_is_the_declared_name_the_condition_tests() {
 fn a_scan_in_the_argument_of_another_scan_counts() {
     let body =
         "for (const auto& x : xs) {\n  std::ranges::count(ys, *std::ranges::find(xs, x));\n}\n";
+    assert_eq!(cpp(body), [(3, 2)]);
+}
+
+#[test]
+fn a_bound_set_in_the_initializer_keys_by_its_value() {
+    let body =
+        "for (const auto& x : xs) {\n  for (size_t j = 0, n = xs.size(); j != n; ++j) {}\n}\n";
     assert_eq!(cpp(body), [(3, 2)]);
 }
