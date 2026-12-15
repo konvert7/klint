@@ -14,7 +14,7 @@ const RULE: &str = "arch/section-length";
 #[schemars(
     deny_unknown_fields,
     extend("anyOf" = [{"required": ["lines"]}, {"required": ["chars"]}]),
-    description = "A size window for Markdown sections. A section is a heading and everything up to the next heading of the same or a higher level, subsections included; trailing blank lines do not count. Headings inside code fences, block quotes and list items do not start a section, and text before the first heading is not one.",
+    description = "A size window for Markdown sections. A section is a heading and everything up to the next heading of the same or a higher level, subsections included; HTML comments and trailing blank lines do not count. Headings inside code fences, block quotes and list items do not start a section, and text before the first heading is not one.",
     extend("examples" = [
         "arch:\n  sectionLength:\n    - level: 2\n      lines: {min: 3, max: 40}\n      chars: {max: 2500}\n      in: \"**/AGENTS.md\"\n      message: \"Keep AGENTS.md sections short but not empty\""
     ])
@@ -96,9 +96,28 @@ pub(super) fn plan_section_passes(
         .collect()
 }
 
+struct Measure {
+    one: &'static str,
+    many: &'static str,
+}
+
+impl Measure {
+    const LINES: Self = Self {
+        one: "line",
+        many: "lines",
+    };
+    const CHARS: Self = Self {
+        one: "character",
+        many: "characters",
+    };
+
+    fn of(&self, size: usize) -> String {
+        format!("{size} {}", if size == 1 { self.one } else { self.many })
+    }
+}
+
 struct Breach {
-    size: usize,
-    measure: &'static str,
+    size: String,
     side: &'static str,
     bound: usize,
 }
@@ -113,18 +132,19 @@ impl SectionPass {
             .into_iter()
             .filter(|section| self.level.is_none_or(|level| level == section.level))
             .filter_map(|section| {
-                let breach = self.breach(&section, content)?;
+                let breach = self.breach(&section)?;
                 Some(self.violation(file, root, content, &section, &breach))
             })
             .collect()
     }
 
-    fn breach(&self, section: &MarkdownSection, content: &str) -> Option<Breach> {
-        let text = &content[section.text.clone()];
+    fn breach(&self, section: &MarkdownSection) -> Option<Breach> {
+        let text = section.prose.as_str();
         let lines = text.lines().count();
         let chars = text.chars().filter(|&character| character != '\r').count();
 
-        outside(self.lines, lines, "lines").or_else(|| outside(self.chars, chars, "characters"))
+        outside(self.lines, lines, Measure::LINES)
+            .or_else(|| outside(self.chars, chars, Measure::CHARS))
     }
 
     fn violation(
@@ -136,10 +156,9 @@ impl SectionPass {
         breach: &Breach,
     ) -> Violation {
         let default = format!(
-            "Section \"{}\" has {} {}, {} the {} of {}.",
+            "Section \"{}\" has {}, {} the {} of {}.",
             section.title,
             breach.size,
-            breach.measure,
             if breach.side == "minimum" {
                 "below"
             } else {
@@ -160,11 +179,10 @@ impl SectionPass {
     }
 }
 
-fn outside(window: Option<Window>, size: usize, measure: &'static str) -> Option<Breach> {
+fn outside(window: Option<Window>, size: usize, measure: Measure) -> Option<Breach> {
     let window = window?;
     let breach = |side, bound| Breach {
-        size,
-        measure,
+        size: measure.of(size),
         side,
         bound,
     };

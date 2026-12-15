@@ -173,3 +173,66 @@ fn only_markdown_files_in_scope_are_checked() {
         vec![found("docs/a.md", 1, Some(1), RULE)]
     );
 }
+
+#[test]
+fn html_comments_do_not_count_toward_a_section() {
+    let doc = "## Empty\n\n<!--\nWhat a caller sees.\nNot a file list.\n-->\n\n## Filled\n\n<!-- guidance -->\nNone: internal change only.\n";
+
+    assert_eq!(
+        sections("sec-comments", "lines: {min: 3}", doc),
+        vec![found("AGENTS.md", 1, Some(1), RULE)]
+    );
+}
+
+#[test]
+fn an_inline_html_comment_has_no_characters() {
+    let doc = "## A\nab <!-- a long inline note --> cd\n";
+
+    assert_eq!(
+        sections("sec-inline-comment", "chars: {max: 12}", doc),
+        vec![]
+    );
+}
+
+#[test]
+fn a_size_of_one_reads_in_the_singular() {
+    let arch = "  sectionLength:\n    - {lines: {min: 2}, in: \"AGENTS.md\"}\n";
+    let project = crate::common::temp_root("sec-singular");
+    std::fs::create_dir_all(&project).expect("create dir");
+    std::fs::write(project.join("AGENTS.md"), "## Setup\n").expect("write doc");
+    std::fs::write(
+        project.join("klint.yaml"),
+        format!("include: [\".\"]\nrules: {{}}\narch:\n{arch}"),
+    )
+    .expect("write config");
+    let output = klint_rs::run(klint_rs::RunOptions {
+        config_dir: project.clone(),
+    })
+    .expect("valid config runs");
+    let _ = std::fs::remove_dir_all(&project);
+
+    let messages: Vec<String> = output
+        .violations
+        .into_iter()
+        .map(|violation| violation.message)
+        .collect();
+    assert_eq!(
+        messages,
+        vec!["Section \"Setup\" has 1 line, below the minimum of 2.".to_string()]
+    );
+}
+
+#[test]
+fn html_that_is_not_a_comment_still_counts() {
+    let block = "## Block\n\n<details>\n<summary>More</summary>\n</details>\n";
+    let inline = "## Inline\nPress <kbd>Ctrl</kbd> now\n";
+
+    assert_eq!(
+        sections("sec-html-block", "lines: {max: 3}", block),
+        vec![found("AGENTS.md", 1, Some(1), RULE)]
+    );
+    assert_eq!(
+        sections("sec-html-inline", "chars: {max: 30}", inline),
+        vec![found("AGENTS.md", 1, Some(1), RULE)]
+    );
+}

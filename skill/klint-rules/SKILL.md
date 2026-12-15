@@ -211,7 +211,8 @@ Required: `limit` + `in`. The count is **total physical lines** — blanks and c
 
 Keep each section of a Markdown file between a minimum and a maximum size. A section is a heading
 plus everything up to the next heading of the same or a higher level, subsections included; its size
-runs from the heading line to its last non-blank line.
+runs from the heading line to its last non-blank line. HTML comments do not count, so a template's
+`<!-- guidance -->` does not fill a section.
 
 ```yaml
 arch:
