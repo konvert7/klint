@@ -1,3 +1,25 @@
+# [1.16.0](https://github.com/konvert7/klint/compare/v1.15.1...v1.16.0) (2026-12-15)
+
+
+### Bug Fixes
+
+* **arch:** leave HTML comments out of a Markdown section's size ([cdfed89](https://github.com/konvert7/klint/commit/cdfed89c66a586307ac7eb1700345b066d8ceb82))
+* **lint:** skip the rumdl gate on Windows ARM ([7c2524e](https://github.com/konvert7/klint/commit/7c2524e68e0ac71a027c8b2cf7779805d31f572d))
+
+
+### Features
+
+* **arch:** size windows for Markdown sections, and ignore code blocks in required text ([d91f98f](https://github.com/konvert7/klint/commit/d91f98f7b584b7931ff58b42fe365a8b4c494366))
+* **cpp:** check #include against layer boundaries and deny-packages ([3ecde6d](https://github.com/konvert7/klint/commit/3ecde6dac6ab41c31d323643827b4236a97f2484)), closes [#include](https://github.com/konvert7/klint/issues/include)
+* **cpp:** count C++ comments toward the comment budgets ([47a0fb7](https://github.com/konvert7/klint/commit/47a0fb73450d3d470bae7fabd61fc8c844019727))
+* **cpp:** find polynomial loop nests in C++ ([0aa507d](https://github.com/konvert7/klint/commit/0aa507d156699bbf1ca17deeaa3fe004951f6cb6))
+* **cpp:** measure C++ function length ([32fe0e1](https://github.com/konvert7/klint/commit/32fe0e180fcd8ccd15f23d761781b88e94f963e3))
+* **cpp:** resolve #include through arch.includeDirs ([fd9328f](https://github.com/konvert7/klint/commit/fd9328ff2eaeac36b51d02302f9f6ffb3e8a02c7)), closes [#include](https://github.com/konvert7/klint/issues/include)
+* **cpp:** resolve for-loop bound aliases and bare iterator-pair algorithms ([5533177](https://github.com/konvert7/klint/commit/553317766902ce8aff314a021a98779c5ea45803))
+* **cpp:** run the blank-line rules on C++ ([07e5e9a](https://github.com/konvert7/klint/commit/07e5e9a8949b47d85ddb363a0fbf06e585a4c1a8))
+* **cpp:** scan C++ sources and headers ([a74d2e3](https://github.com/konvert7/klint/commit/a74d2e30fbaf91d45e1b671bb98fbe41026e0318))
+* **cpp:** score cognitive complexity in C++ ([f2956b8](https://github.com/konvert7/klint/commit/f2956b880e8f783a3e574e980214412e8aff957a)), closes [if/#ifdef](https://github.com/konvert7/klint/issues/ifdef)
+
 ## [1.15.1](https://github.com/konvert7/klint/compare/v1.15.0...v1.15.1) (2026-12-11)
 
 
