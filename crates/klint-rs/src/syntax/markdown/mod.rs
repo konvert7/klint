@@ -3,13 +3,14 @@ use std::ops::Range;
 use std::path::Path;
 
 /// A heading and the text it owns: up to the next heading of the same or a
-/// higher level, subsections included, trailing blank lines left out.
+/// higher level, subsections included, with HTML comments and trailing blank
+/// lines left out.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MarkdownSection {
     pub level: usize,
     pub title: String,
     pub heading: Range<usize>,
-    pub text: Range<usize>,
+    pub prose: String,
 }
 
 struct Heading {
@@ -45,6 +46,7 @@ fn line_start(content: &str, offset: usize) -> usize {
 /// quote or a list item belongs to the section around it.
 pub(crate) fn markdown_sections(content: &str) -> Vec<MarkdownSection> {
     let headings = top_level_headings(content);
+    let comments = comment_ranges(content);
 
     headings
         .iter()
@@ -54,15 +56,58 @@ pub(crate) fn markdown_sections(content: &str) -> Vec<MarkdownSection> {
                 .iter()
                 .find(|next| next.level <= heading.level)
                 .map_or(content.len(), |next| next.bytes.start);
-            let owned = content[heading.bytes.start..end].trim_end();
             MarkdownSection {
                 level: heading.level,
                 title: heading.title.clone(),
                 heading: heading.bytes.clone(),
-                text: heading.bytes.start..heading.bytes.start + owned.len(),
+                prose: without(content, heading.bytes.start..end, &comments),
             }
         })
         .collect()
+}
+
+/// HTML comments, block and inline: template guidance a reader never sees,
+/// so they do not make a section any longer.
+fn comment_ranges(content: &str) -> Vec<Range<usize>> {
+    let mut ranges = Vec::new();
+    let mut block: Option<Range<usize>> = None;
+
+    for (event, bytes) in events(content) {
+        match event {
+            Event::Start(Tag::HtmlBlock) => block = Some(bytes),
+            Event::Html(html) => {
+                if let Some(range) = block.take().filter(|_| is_comment(&html)) {
+                    ranges.push(range);
+                }
+            }
+            Event::InlineHtml(html) if is_comment(&html) => ranges.push(bytes),
+            _ => {}
+        }
+    }
+
+    ranges
+}
+
+fn is_comment(html: &str) -> bool {
+    html.trim_start().starts_with("<!--")
+}
+
+/// The text of `span` with every range in `cut` removed, trailing blank lines
+/// trimmed.
+fn without(content: &str, span: Range<usize>, cut: &[Range<usize>]) -> String {
+    let mut kept = String::new();
+    let mut from = span.start;
+
+    for range in cut
+        .iter()
+        .filter(|range| range.start >= span.start && range.end <= span.end)
+    {
+        kept.push_str(&content[from..range.start]);
+        from = range.end;
+    }
+
+    kept.push_str(&content[from..span.end]);
+    kept.trim_end().to_string()
 }
 
 fn top_level_headings(content: &str) -> Vec<Heading> {

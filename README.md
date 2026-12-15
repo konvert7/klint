@@ -572,7 +572,7 @@ arch:
 
 ### Markdown Section Length
 
-Keep the sections of a Markdown file within a size window, so an `AGENTS.md` section stays short without going empty. A section is a heading and everything up to the next heading of the same or a higher level, subsections included. Its size runs from the heading line to its last non-blank line:
+Keep the sections of a Markdown file within a size window, so an `AGENTS.md` section stays short without going empty. A section is a heading and everything up to the next heading of the same or a higher level, subsections included. Its size runs from the heading line to its last non-blank line, and HTML comments (`<!-- … -->`, such as a template's guidance) do not count, so an unfilled template section stays below a minimum:
 
 ```yaml
 arch:

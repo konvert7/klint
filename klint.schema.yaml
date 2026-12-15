@@ -472,7 +472,7 @@ properties:
             - lines
           - required:
             - chars
-          description: A size window for Markdown sections. A section is a heading and everything up to the next heading of the same or a higher level, subsections included; trailing blank lines do not count. Headings inside code fences, block quotes and list items do not start a section, and text before the first heading is not one.
+          description: A size window for Markdown sections. A section is a heading and everything up to the next heading of the same or a higher level, subsections included; HTML comments and trailing blank lines do not count. Headings inside code fences, block quotes and list items do not start a section, and text before the first heading is not one.
           examples:
           - |-
             arch:
