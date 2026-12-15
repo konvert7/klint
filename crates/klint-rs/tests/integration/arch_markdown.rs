@@ -13,9 +13,9 @@ impl Drop for Project {
     }
 }
 
-type Finding = (String, usize, Option<usize>, String);
+pub(crate) type Finding = (String, usize, Option<usize>, String);
 
-fn findings(name: &str, arch: &str, files: &[(&str, &str)]) -> Vec<Finding> {
+pub(crate) fn findings(name: &str, arch: &str, files: &[(&str, &str)]) -> Vec<Finding> {
     let project = Project(temp_root(name));
 
     for (file, text) in files {
@@ -46,7 +46,7 @@ fn findings(name: &str, arch: &str, files: &[(&str, &str)]) -> Vec<Finding> {
     found
 }
 
-fn found(file: &str, line: usize, column: Option<usize>, rule: &str) -> Finding {
+pub(crate) fn found(file: &str, line: usize, column: Option<usize>, rule: &str) -> Finding {
     (file.to_string(), line, column, rule.to_string())
 }
 
@@ -138,5 +138,51 @@ fn a_required_pattern_works_in_any_text_file() {
             ]
         ),
         vec![found("src/b.ts", 1, None, "arch/required")]
+    );
+}
+
+#[test]
+fn a_required_heading_inside_a_code_fence_does_not_count() {
+    let fenced = "# Agents\n\n```md\n## Testing\n```\n";
+    let indented = "# Agents\n\n    ## Testing\n";
+    let real = "# Agents\n\n```md\n## Testing\n```\n\n## Testing\nRun it.\n";
+
+    assert_eq!(
+        findings(
+            "md-required-fence",
+            TESTING_SECTION,
+            &[
+                ("a/AGENTS.md", fenced),
+                ("b/AGENTS.md", indented),
+                ("c/AGENTS.md", real),
+            ]
+        ),
+        vec![
+            found("a/AGENTS.md", 1, None, "arch/required"),
+            found("b/AGENTS.md", 1, None, "arch/required"),
+        ]
+    );
+}
+
+#[test]
+fn a_forbidden_pattern_still_matches_inside_a_code_fence() {
+    let arch =
+        "  forbidden:\n    - {pattern: \"npm install\", in: \"docs/*.md\", message: \"Use bun\"}\n";
+    let doc = "# Setup\n\n```sh\nnpm install\n```\n";
+
+    assert_eq!(
+        findings("md-forbidden-fence", arch, &[("docs/a.md", doc)]),
+        vec![found("docs/a.md", 4, Some(1), "arch/forbidden")]
+    );
+}
+
+#[test]
+fn a_required_pattern_on_the_first_line_of_an_indented_block_does_not_count() {
+    let arch = "  required:\n    - {pattern: \"Testing\", in: \"**/AGENTS.md\", message: \"Say how to test\"}\n";
+    let indented = "# Agents\n\n    Testing\n";
+
+    assert_eq!(
+        findings("md-required-indent", arch, &[("AGENTS.md", indented)]),
+        vec![found("AGENTS.md", 1, None, "arch/required")]
     );
 }

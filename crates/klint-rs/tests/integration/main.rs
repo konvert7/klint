@@ -19,6 +19,7 @@ mod arch_markdown;
 mod arch_negated_globs;
 mod arch_paths;
 mod arch_patterns;
+mod arch_sections;
 mod arch_text_files;
 mod async_and_json_rules;
 mod async_predicate;

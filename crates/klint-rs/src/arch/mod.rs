@@ -10,6 +10,7 @@ mod paths;
 mod patterns;
 mod resolve;
 mod schema_shapes;
+mod sections;
 
 use crate::output::Violation;
 use crate::syntax::{CommentRecord, config_entries};
@@ -32,6 +33,7 @@ use patterns::{
     PatternPass, plan_forbidden_passes, plan_required_text_passes, plan_singleton_passes,
 };
 use resolve::ResolveContext;
+use sections::{ArchSectionLengthRule, SectionPass, plan_section_passes};
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[schemars(
@@ -73,6 +75,11 @@ pub(crate) struct ArchConfig {
         description = "Per-block comment-height caps. Limit how many comment lines may stack together; doc-comments are exempt by default."
     )]
     max_comment_block: Option<Vec<ArchMaxCommentBlockRule>>,
+    #[serde(rename = "sectionLength")]
+    #[schemars(
+        description = "Size windows for Markdown sections: a minimum and a maximum line or character count per heading level, so sections stay short without going empty."
+    )]
+    section_length: Option<Vec<ArchSectionLengthRule>>,
     #[schemars(
         description = "Path rules: files and folders that must exist, or must not. They look at the file tree, not at file contents."
     )]
@@ -304,6 +311,7 @@ pub(crate) struct ArchPlan {
     forbidden: Vec<PatternPass>,
     singleton: Vec<PatternPass>,
     max_lines: Vec<MaxLinesPass>,
+    sections: Vec<SectionPass>,
     density: Vec<CommentPass>,
     block: Vec<CommentPass>,
     keys: Vec<KeyPass>,
@@ -325,6 +333,7 @@ impl ArchConfig {
             .chain(singleton)
             .chain(max_lines)
             .chain(required)
+            .chain(self.section_scopes())
             .flat_map(|scope| file_naming_globs(scope, self.layers.as_ref(), root))
             .collect()
     }
@@ -340,6 +349,7 @@ impl ArchPlan {
                 .collect(),
             singleton: plan_singleton_passes(arch, files, root),
             max_lines: plan_max_lines_passes(arch, files, root),
+            sections: plan_section_passes(arch, files, root),
             density: plan_density_passes(arch, files, root),
             block: plan_block_passes(arch, files, root),
             keys: plan_key_passes(arch, files, root),
@@ -356,6 +366,7 @@ impl ArchPlan {
             + self.forbidden.len()
             + self.singleton.len()
             + self.max_lines.len()
+            + self.sections.len()
             + self.density.len()
             + self.block.len()
             + self.keys.len()
@@ -414,6 +425,8 @@ impl ArchPlan {
             out.push(pass.scan(file_index, file, root, content));
         }
 
+        self.scan_sections(file_index, file, root, content, out);
+
         let comment_lines = (self.needs_comments(file_index) && tree_root.is_some()).then(|| {
             let records: Vec<CommentRecord> = tree_root
                 .map(|node| crate::syntax::scan_comments_from_tree(file, node, source))
@@ -429,6 +442,23 @@ impl ArchPlan {
         }
 
         self.scan_keys(file_index, file, root, content, out);
+    }
+
+    fn scan_sections(
+        &self,
+        file_index: usize,
+        file: &Path,
+        root: &Path,
+        content: &str,
+        out: &mut Vec<Vec<Violation>>,
+    ) {
+        for pass in &self.sections {
+            out.push(if pass.covers(file_index, file) {
+                pass.scan(file, root, content)
+            } else {
+                Vec::new()
+            });
+        }
     }
 
     fn scan_keys(

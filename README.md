@@ -570,6 +570,22 @@ arch:
 
 `maxLines` applies to every language klint scans, with no formatter dependency.
 
+### Markdown Section Length
+
+Keep the sections of a Markdown file within a size window, so an `AGENTS.md` section stays short without going empty. A section is a heading and everything up to the next heading of the same or a higher level, subsections included. Its size runs from the heading line to its last non-blank line:
+
+```yaml
+arch:
+  sectionLength:
+    - level: 2                      # optional — omitted, every heading level is checked
+      lines: {min: 3, max: 40}      # inclusive; either bound is optional
+      chars: {max: 2500}            # characters, not bytes
+      in: ["**/AGENTS.md"]
+      message: "Keep AGENTS.md sections short"   # optional — defaults to one naming the section, its size and the bound
+```
+
+A section outside the window is reported at its heading. Headings inside code fences, block quotes and list items do not start a section, and neither do frontmatter or the text before the first heading. Heading levels, lists and spacing are a Markdown linter's job, such as [rumdl](https://rumdl.dev), not klint's.
+
 ### Config and Other Text Files
 
 `forbidden`, `singleton` and `maxLines` also check files that are not source code, such as `package.json`, YAML, TOML, `.prisma` schemas, `.env.example` or a `Dockerfile`, when an `in:` glob names them:
@@ -653,7 +669,7 @@ arch:
     - {pattern: "re:^## Testing$", in: "**/AGENTS.md", message: "Say how to test"}
   ```
 
-  The match is per line and does not know Markdown, so a heading inside a code fence counts too.
+  The match is per line. In a Markdown file, lines inside fenced or indented code blocks do not count, so a `## Testing` in an example does not satisfy the rule. `forbidden` still matches inside code blocks, where banned commands usually are.
 
 - The file type comes from the extension: `.json`, `.jsonc`, `.yaml`, `.yml`, `.toml`, and `.md`/`.markdown` for frontmatter. The `in:` glob must name the files, as for any config file (see above).
 

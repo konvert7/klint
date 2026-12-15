@@ -57,6 +57,7 @@ The v1 format (a flat `rules` map with `sonar/` prefixes, and `plugins: [sonar]`
    | No file in a layer may exceed N lines | `arch.maxLines` + `limit` |
    | No file may be more than N% comments | `arch.maxCommentDensity` + `limit` |
    | No comment block may stack more than N lines | `arch.maxCommentBlock` + `limit` |
+   | A Markdown section must stay between N and M lines or characters | `arch.sectionLength` + `lines`/`chars` |
 
 4. **Read `klint.yaml`** — check existing `arch.layers` and rules before adding anything. Add a new named layer to `arch.layers` if the file group doesn't exist yet.
 
@@ -205,6 +206,25 @@ arch:
 ```
 
 Required: `limit` + `in`. The count is **total physical lines** — blanks and comments included, not code lines — and a file over the limit is flagged at line `limit + 1`. Enforced identically in the TS and Rust engines, across every language klint scans.
+
+### Section length — size window for Markdown sections
+
+Keep each section of a Markdown file between a minimum and a maximum size. A section is a heading
+plus everything up to the next heading of the same or a higher level, subsections included; its size
+runs from the heading line to its last non-blank line.
+
+```yaml
+arch:
+  sectionLength:
+    - level: 2                     # optional; 1 for #, 2 for ##; omitted = every level
+      lines: {min: 3, max: 40}     # inclusive; either bound optional
+      chars: {max: 2500}           # counted in characters, not bytes
+      in: ["**/AGENTS.md"]
+      message: "Keep AGENTS.md sections short"   # optional
+```
+
+Reported at the heading as `arch/section-length`. Headings in code fences, block quotes and list items
+do not start a section. In Markdown, a `required` text `pattern` ignores code blocks; `forbidden` does not.
 
 ### Config and text files — package.json, YAML, TOML, Prisma
 
