@@ -3,7 +3,9 @@ use super::*;
 use crate::files::is_supported_source;
 use crate::files::{normalize_path, relative_path};
 use crate::output::{Span, Violation};
-use crate::syntax::{is_jsx_path, scan_jsx_elements_from_tree};
+use crate::syntax::{
+    code_block_ranges, is_jsx_path, is_markdown_path, scan_jsx_elements_from_tree,
+};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use tree_sitter::Node;
@@ -223,7 +225,10 @@ impl PatternPass {
         content: &str,
         matcher: &LineMatcher,
     ) -> Vec<Violation> {
-        let present = lines_with_offsets(content).any(|(_, line)| matcher.find(line).is_some());
+        let code = prose_mask(file, content);
+        let present = lines_with_offsets(content)
+            .filter(|(offset, _)| !code.iter().any(|block| block.contains(offset)))
+            .any(|(_, line)| matcher.find(line).is_some());
 
         if present {
             return Vec::new();
@@ -242,6 +247,16 @@ impl PatternPass {
             fix: None,
             span,
         }
+    }
+}
+
+/// The code blocks of a Markdown file, which a required text match must not
+/// come from: a `## Testing` in a fence is an example, not a section.
+fn prose_mask(file: &Path, content: &str) -> Vec<Range<usize>> {
+    if is_markdown_path(file) {
+        code_block_ranges(content)
+    } else {
+        Vec::new()
     }
 }
 

@@ -3,6 +3,7 @@ mod blank_lines;
 mod complexity;
 mod config;
 mod function_length;
+mod markdown;
 mod naming;
 mod polynomial;
 mod rules;
@@ -21,6 +22,9 @@ pub(crate) use config::{
 pub(crate) use function_length::{
     FunctionLength, LineTally, LineTotals, is_comment, is_token, measured_body,
     starts_uncounted_region,
+};
+pub(crate) use markdown::{
+    MarkdownSection, code_block_ranges, is_markdown_path, markdown_sections,
 };
 pub(crate) use naming::{NamingFinding, declares_checked_name, naming_finding};
 pub(crate) use polynomial::{PolynomialFinding, PolynomialSettings, polynomial_findings};

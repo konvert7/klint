@@ -463,6 +463,85 @@ properties:
           - message
           type: object
         type: array
+      sectionLength:
+        description: 'Size windows for Markdown sections: a minimum and a maximum line or character count per heading level, so sections stay short without going empty.'
+        items:
+          additionalProperties: false
+          anyOf:
+          - required:
+            - lines
+          - required:
+            - chars
+          description: A size window for Markdown sections. A section is a heading and everything up to the next heading of the same or a higher level, subsections included; trailing blank lines do not count. Headings inside code fences, block quotes and list items do not start a section, and text before the first heading is not one.
+          examples:
+          - |-
+            arch:
+              sectionLength:
+                - level: 2
+                  lines: {min: 3, max: 40}
+                  chars: {max: 2500}
+                  in: "**/AGENTS.md"
+                  message: "Keep AGENTS.md sections short but not empty"
+          properties:
+            chars:
+              additionalProperties: false
+              description: Character window over the same text the line count covers, counted in characters, not bytes.
+              minProperties: 1
+              properties:
+                max:
+                  description: Largest size allowed.
+                  format: uint
+                  minimum: 1
+                  type: integer
+                min:
+                  description: Smallest size allowed.
+                  format: uint
+                  minimum: 1
+                  type: integer
+              type: object
+            in:
+              anyOf:
+              - type: string
+              - items:
+                  type: string
+                type: array
+              description: Layer name(s) or glob(s) naming the Markdown files to check. Other files are not checked.
+            level:
+              description: Heading level the window applies to (1 for `#`, 2 for `##`, and so on). Omitted, every level is checked.
+              format: uint
+              maximum: 6
+              minimum: 1
+              type: integer
+            lines:
+              additionalProperties: false
+              description: 'Line window: the heading line through the section''s last non-blank line.'
+              minProperties: 1
+              properties:
+                max:
+                  description: Largest size allowed.
+                  format: uint
+                  minimum: 1
+                  type: integer
+                min:
+                  description: Smallest size allowed.
+                  format: uint
+                  minimum: 1
+                  type: integer
+              type: object
+            message:
+              description: Optional error message. Defaults to one naming the section, its size and the bound it breaks.
+              type: string
+            severity:
+              description: Severity for the arch rule. "error" exits with code 2; "warn" reports but exits 0. (arch rules cannot be "off" — remove the entry instead.)
+              enum:
+              - error
+              - warn
+              - null
+              type: string
+          required:
+          - in
+          type: object
+        type: array
       singleton:
         description: Singleton-location rules. Pin a pattern to one file; every other touch is a violation.
         items:

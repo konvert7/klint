@@ -16,6 +16,8 @@ include = ["/src", "/build.rs", "/skill/SKILL.md"]
 ignore = "=0.4.30"
 inquire = "0.9.4"
 jsonc-parser = { version = "0.34", features = ["serde"] }
+# 2026-12-15: CommonMark parser for sections and fences; tree-sitter-md tied on fixtures but warns against correctness use and needs tree-sitter 0.24/0.27 (https://github.com/pulldown-cmark/pulldown-cmark)
+pulldown-cmark = { version = "0.13", default-features = false }
 regex = "1"
 schemars = "1"
 serde = { version = "1.0", features = ["derive"] }
